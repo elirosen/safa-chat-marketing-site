@@ -6,3 +6,7 @@ node_modules/
 *.log
 .env
 .env.*
+
+# Local-only context files (not published via GitHub Pages)
+APP-BRIEF.md
+prototype.html

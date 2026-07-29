@@ -1,19 +1,5 @@
 # Safa — Privacy Policy
 
-> **This file is the source text.** Publish it on your own site and put that URL
-> into App Store Connect. Keep this copy in sync when you change the published
-> page.
->
-> **Fill in before publishing** — every `[BRACKETED]` item below:
-> `[COMPANY OR YOUR NAME]`, `[CONTACT EMAIL]`, `[COUNTRY/STATE]`,
-> `[PUBLISHED URL]`.
->
-> This is a plain, accurate description of what the app does — not legal advice.
-> If Safa takes payment, adds users in the EU or UK at scale, or accepts anyone
-> under 16, have a lawyer read it.
-
----
-
 **Last updated: 29 July 2026**
 
 Safa is a Hebrew conversation-practice app. You speak with an AI tutor, and the
@@ -24,8 +10,8 @@ Safa is currently in **private beta**.
 
 ## Who we are
 
-Safa is operated by [COMPANY OR YOUR NAME]. For any question about this policy
-or your data, email **[CONTACT EMAIL]**.
+Safa is operated by Wheat Hill Tech. For any question about this policy
+or your data, email hello@wheathill.dev.
 
 ## What we collect
 
@@ -94,7 +80,7 @@ time — see below.
 
 ## Your choices
 
-- **Delete your data.** Email **[CONTACT EMAIL]** and we will delete your
+- **Delete your data.** Email **deletemydata@wheathill.dev** and we will delete your
   account, transcripts, and notes. During the beta this is handled by hand,
   normally within a few days.
 - **Get a copy of your data.** Email the same address and we will send you what
@@ -120,6 +106,6 @@ for anything significant, tell beta testers directly.
 
 ## Contact
 
-[CONTACT EMAIL]
+hello@wheathill.dev
 
-This policy is governed by the laws of [COUNTRY/STATE].
+This policy is governed by the laws of Illinois.
