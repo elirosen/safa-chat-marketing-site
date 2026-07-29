@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Safa — interactive prototype</title>
+<style>
+  :root{
+    --paper:#EFEAE0; --surface:#FCFAF5; --card:#FFFFFF; --cream:#EFEBE1;
+    --ink:#2C2C2A; --ink-soft:#6b6459; --muted:#A8A296;
+    --navy:#1D3A5F; --navy-2:#274c78;
+    --line:#EDE6D6; --border:#E6DFD0;
+    --amber:#FAC775; --amber-bd:#BA7517; --amber-ink:#633806; --amber-tint:#F5E1B8;
+    --green:#C0DD97; --green-bd:#639922; --green-ink:#27500A; --green-tint:#EAF3DE;
+    --clay:#D85A30; --clay-soft:#FBF3E7; --clay-ink:#993C1D;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--paper);color:var(--ink);min-height:100vh;padding:70px 0 40px;}
+
+  /* prototype toolbar */
+  .toolbar{position:fixed;top:0;left:0;right:0;height:56px;background:#fff;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;padding:0 16px;z-index:200;}
+  .toolbar .brand{font-weight:700;color:var(--navy);margin-right:8px;letter-spacing:.3px;}
+  .toolbar button{padding:7px 14px;border:1px solid var(--border);border-radius:8px;background:#fff;color:var(--ink);font-size:13px;cursor:pointer;}
+  .toolbar button:hover{background:var(--paper);}
+  .toolbar .spacer{flex:1;}
+  .toolbar .hint{font-size:12px;color:var(--muted);}
+
+  .stage{display:flex;flex-direction:column;align-items:center;}
+  .phone{width:390px;height:844px;background:var(--surface);border-radius:44px;border:10px solid #12100E;box-shadow:0 24px 60px rgba(30,25,20,.28);overflow:hidden;position:relative;}
+  .notch{position:absolute;top:0;left:50%;transform:translateX(-50%);width:150px;height:26px;background:#12100E;border-bottom-left-radius:16px;border-bottom-right-radius:16px;z-index:60;}
+  .caption{margin-top:14px;font-size:12px;color:var(--muted);}
+
+  /* screen system */
+  .screen{position:absolute;inset:0;display:none;flex-direction:column;background:var(--surface);}
+  .screen.active{display:flex;animation:fade .35s ease;}
+  @keyframes fade{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:none;}}
+  .body{flex:1;overflow-y:auto;}
+  .pad{padding:0 26px;}
+  .statusbar{height:46px;flex-shrink:0;}
+
+  /* typography helpers */
+  h1{font-size:26px;font-weight:600;line-height:1.25;}
+  h2{font-size:20px;font-weight:600;}
+  .sub{color:var(--ink-soft);font-size:15px;line-height:1.5;}
+  .kicker{font-size:12px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--clay-ink);}
+  .rtl{direction:rtl;}
+  .center{text-align:center;}
+
+  /* buttons */
+  .btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:16px;border-radius:15px;border:none;font-size:16px;font-weight:600;cursor:pointer;}
+  .btn-primary{background:var(--navy);color:#fff;}
+  .btn-primary:active{transform:scale(.99);}
+  .btn-ghost{background:transparent;color:var(--navy);font-weight:600;padding:12px;font-size:14px;}
+  .btn-outline{background:#fff;border:1px solid var(--border);color:var(--ink);}
+  .btn-clay{background:var(--clay);color:#fff;}
+
+  /* splash */
+  .splash{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:0 34px;background:var(--surface);}
+  .logo-mark{width:96px;height:96px;border-radius:28px;background:var(--navy);display:flex;align-items:center;justify-content:center;color:var(--surface);font-size:44px;margin-bottom:26px;}
+  .wordmark{font-size:34px;font-weight:700;color:var(--navy);letter-spacing:.5px;}
+
+  /* progress dots */
+  .steps{display:flex;gap:6px;padding:8px 0 22px;}
+  .steps .dot{height:5px;flex:1;border-radius:3px;background:var(--line);}
+  .steps .dot.done{background:var(--navy);}
+  .steps .dot.cur{background:var(--clay);}
+
+  .topbar{display:flex;align-items:center;gap:14px;padding:6px 0 16px;}
+  .topbar .back{font-size:22px;color:var(--navy);cursor:pointer;width:30px;}
+
+  /* choice chips */
+  .choices{display:flex;flex-direction:column;gap:12px;margin-top:6px;}
+  .choice{display:flex;align-items:center;gap:14px;padding:16px;border:1.5px solid var(--border);border-radius:15px;background:#fff;cursor:pointer;transition:.15s;}
+  .choice:hover{border-color:var(--muted);}
+  .choice.sel{border-color:var(--navy);background:#fff;box-shadow:0 0 0 3px rgba(29,58,95,.08);}
+  .choice .ic{width:42px;height:42px;border-radius:12px;background:var(--clay-soft);display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;}
+  .choice .tt{font-size:16px;font-weight:600;}
+  .choice .ds{font-size:13px;color:var(--muted);}
+  .choice .tick{margin-left:auto;width:24px;height:24px;border-radius:50%;border:1.5px solid var(--border);display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;}
+  .choice.sel .tick{background:var(--navy);border-color:var(--navy);}
+
+  .chipwrap{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px;}
+  .chip{padding:11px 16px;border:1.5px solid var(--border);border-radius:22px;background:#fff;font-size:15px;cursor:pointer;}
+  .chip.sel{border-color:var(--navy);background:var(--navy);color:#fff;}
+
+  .footer{padding:16px 26px 26px;flex-shrink:0;}
+
+  /* building */
+  .spinner{width:52px;height:52px;border-radius:50%;border:4px solid var(--line);border-top-color:var(--clay);animation:spin 0.9s linear infinite;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+
+  /* tutor avatar */
+  .avatar{border-radius:50%;background:var(--navy);color:var(--surface);display:flex;align-items:center;justify-content:center;font-weight:600;flex-shrink:0;}
+
+  /* plan */
+  .maya-bubble{background:#EEEDFE00;}
+  .greet-bubble{background:var(--clay-soft);border-radius:18px;border-top-left-radius:5px;padding:15px 16px;font-size:16px;line-height:1.55;color:var(--clay-ink);}
+  .plan-list{display:flex;flex-direction:column;gap:12px;}
+  .plan-row{display:flex;align-items:center;gap:14px;}
+  .plan-row .pic{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:19px;flex-shrink:0;}
+  .plan-row .pt{font-size:16px;font-weight:600;}
+  .plan-row .pd{font-size:13px;color:var(--muted);}
+  .plan-row .dur{margin-left:auto;font-size:13px;color:var(--muted);}
+  .divider{height:1px;background:var(--line);margin:20px 0;}
+
+  /* streak chip + Maya's discrete note + plain plan */
+  .streak-chip{display:flex;align-items:center;gap:5px;font-size:14px;font-weight:600;color:var(--clay-ink);background:var(--clay-soft);border:1px solid #F0DCC9;border-radius:20px;padding:7px 13px;flex-shrink:0;}
+  .note-label{font-size:12px;color:var(--muted);margin-bottom:7px;}
+  .maya-note{background:var(--clay-soft);border-radius:20px;border-top-left-radius:6px;padding:16px 18px;direction:rtl;font-size:19px;line-height:1.75;color:var(--ink);}
+  .maya-note .w{cursor:pointer;border-bottom:1.5px dotted rgba(216,90,48,.55);}
+  .maya-note .w:active{background:var(--amber-tint);border-radius:3px;}
+  .note-hint{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);margin-top:9px;}
+  .gloss{margin-top:9px;background:#fff;border:1px solid var(--border);border-radius:11px;padding:9px 13px;font-size:15px;display:none;}
+  .gloss.on{display:block;animation:fade .2s ease;}
+  .gloss .he{direction:rtl;font-weight:600;color:var(--ink);}
+  .gloss .en{color:var(--ink-soft);}
+  .plan-time{font-size:13px;color:var(--muted);}
+
+  /* ===== conversation (integrated with app language) ===== */
+  .sess-head{display:flex;align-items:center;gap:12px;padding:4px 22px 12px;flex-shrink:0;}
+  .sess-head .back{font-size:22px;color:var(--navy);cursor:pointer;width:22px;}
+  .sess-head .nm{font-weight:600;font-size:16px;line-height:1.1;}
+  .sess-head .st{font-size:12px;color:var(--green-bd);}
+  .sess-head .count{margin-left:auto;font-size:12px;color:var(--ink-soft);background:var(--card);border:1px solid var(--border);border-radius:20px;padding:5px 11px;}
+
+  /* the plan's segments, now a living spine across the top */
+  .spine{display:flex;justify-content:space-between;padding:6px 30px 18px;position:relative;flex-shrink:0;}
+  .spine::before{content:'';position:absolute;top:28px;left:56px;right:56px;height:2px;background:var(--line);z-index:1;}
+  .spine .step{display:flex;flex-direction:column;align-items:center;gap:7px;position:relative;z-index:2;flex:1;}
+  .spine .ring{width:44px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:19px;background:var(--surface);border:1.5px solid var(--border);color:var(--muted);transition:.3s;}
+  .spine .lb{font-size:11px;color:var(--muted);text-align:center;line-height:1.15;max-width:78px;}
+  .spine .step.done .ring{background:var(--navy);border-color:var(--navy);color:#fff;}
+  .spine .step.done .lb{color:var(--ink-soft);}
+  .spine .step.active .ring{background:var(--clay-soft);border-color:var(--clay);color:var(--clay-ink);box-shadow:0 0 0 4px rgba(216,90,48,.12);}
+  .spine .step.active .lb{color:var(--clay-ink);font-weight:600;}
+
+  .msgs{flex:1;overflow-y:auto;padding:6px 22px 14px;display:flex;flex-direction:column;gap:15px;background:var(--surface);}
+  .row{display:flex;align-items:flex-end;gap:8px;animation:pop .3s ease;}
+  @keyframes pop{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:none;}}
+  .row.tutor{justify-content:flex-start;}
+  .row.user{justify-content:flex-end;}
+  .mini{width:30px;height:30px;border-radius:50%;background:var(--navy);color:var(--surface);display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;}
+  .m{display:flex;flex-direction:column;max-width:78%;}
+  .mt{font-size:11px;color:var(--muted);margin:0 6px 3px;}
+  .row.user .mt{text-align:right;}
+
+  .vn{display:flex;align-items:center;gap:10px;padding:13px 16px;border-radius:20px;min-width:150px;}
+  .row.tutor .vn{background:var(--cream);border-bottom-left-radius:7px;}
+  .row.user .vn{background:var(--navy);border-bottom-right-radius:7px;}
+  .vn-tip{display:flex;align-items:center;background:var(--cream);border-radius:20px;border-bottom-left-radius:7px;padding-right:9px;}
+  .vn-tip .vn{background:none;flex:1;}
+  .play{width:34px;height:34px;border-radius:50%;border:none;display:flex;align-items:center;justify-content:center;font-size:12px;cursor:pointer;flex-shrink:0;}
+  .row.tutor .play{background:var(--navy);color:#fff;}
+  .row.user .play{background:rgba(255,255,255,.22);color:#fff;}
+  .wave{display:flex;align-items:center;gap:2px;flex:1;height:22px;}
+  .wave i{width:3px;border-radius:2px;display:block;}
+  .row.tutor .wave i{background:#C4BCA9;}
+  .row.user .wave i{background:rgba(255,255,255,.4);}
+  .dur{font-size:12px;flex-shrink:0;}
+  .row.tutor .dur{color:var(--ink-soft);}
+  .row.user .dur{color:rgba(255,255,255,.6);}
+  .bubble{padding:13px 16px;border-radius:20px;direction:rtl;font-size:15px;line-height:1.5;}
+  .row.tutor .bubble{background:var(--cream);color:var(--ink);border-bottom-left-radius:7px;}
+  .row.user .bubble{background:var(--navy);color:#F4F1E9;border-bottom-right-radius:7px;}
+  .showtext{font-size:12px;color:var(--navy);background:none;border:none;cursor:pointer;padding:3px 4px;margin-top:3px;align-self:flex-start;}
+
+  .badge{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;position:relative;transition:transform .15s;}
+  .badge:hover{transform:scale(1.1);}
+  .badge.correction{background:var(--amber);border:1.5px solid var(--amber-bd);color:var(--amber-ink);animation:bpop .4s ease .2s both;}
+  .badge.flawless{background:var(--green);border:1.5px solid var(--green-bd);color:var(--green-ink);animation:bpop .5s ease .2s both;}
+  @keyframes bpop{0%{opacity:0;transform:scale(.4);}60%{transform:scale(1.15);}100%{opacity:1;transform:scale(1);}}
+  .badge.flawless::after{content:'';position:absolute;inset:-4px;border-radius:50%;border:2px solid rgba(99,153,34,.45);animation:ring 1.4s ease .5s both;}
+  @keyframes ring{0%{opacity:.6;transform:scale(.8);}100%{opacity:0;transform:scale(1.55);}}
+  .bcount{position:absolute;top:-3px;right:-3px;width:16px;height:16px;background:var(--amber-bd);color:#fff;font-size:10px;font-weight:700;border-radius:50%;display:flex;align-items:center;justify-content:center;border:2px solid var(--cream);}
+
+  /* feedback = same card component as the wrap screen, aligned under Maya */
+  .tip{margin:2px 0 2px 38px;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px;max-width:86%;align-self:flex-start;animation:fade .25s ease;}
+  .tip.flawless{background:var(--green-tint);border-color:var(--green);}
+  .tip-hd{display:flex;align-items:center;gap:8px;margin-bottom:12px;}
+  .tip-hd .ic{width:22px;height:22px;border-radius:6px;background:var(--amber-tint);display:flex;align-items:center;justify-content:center;font-size:13px;}
+  .tip.flawless .tip-hd .ic{background:var(--green);}
+  .tip-hd .lb{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--amber-ink);}
+  .tip.flawless .tip-hd .lb{color:var(--green-ink);}
+  .tip-hd .x{margin-left:auto;color:var(--muted);cursor:pointer;font-size:15px;border:none;background:none;}
+  .citem{margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--line);}
+  .citem:last-child{margin:0;padding:0;border:none;}
+  .ctype{display:inline-block;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:var(--navy);background:rgba(29,58,95,.1);padding:2px 8px;border-radius:4px;margin-bottom:7px;}
+  .che{direction:rtl;font-size:17px;line-height:1.6;margin-bottom:5px;}
+  .che .o{text-decoration:line-through;color:var(--muted);}
+  .che .c{color:var(--green-ink);font-weight:600;text-decoration:underline;text-underline-offset:3px;}
+  .cex{font-size:13px;color:var(--ink-soft);line-height:1.45;font-style:italic;}
+  .sitem{display:flex;align-items:baseline;gap:8px;margin-bottom:7px;}
+  .sitem:last-child{margin:0;}
+  .sitem .ck{color:var(--green-bd);}
+  .sitem .tx{color:var(--ink-soft);font-size:13px;}
+
+  .seg-card{align-self:center;text-align:center;background:var(--clay-soft);border:1px solid #F0DCC9;border-radius:12px;padding:9px 18px;margin:4px 0;font-size:12px;color:var(--clay-ink);font-weight:600;max-width:90%;}
+
+  /* dock: mic as a proper app CTA on paper, no fake text field */
+  .dock{flex-shrink:0;padding:14px 22px 24px;background:var(--surface);border-top:1px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:9px;}
+  .dock .tools{display:flex;align-items:center;gap:22px;}
+  .dock .tool{width:46px;height:46px;border-radius:50%;border:1px solid var(--border);background:#fff;color:var(--muted);font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+  .mic{width:66px;height:66px;border-radius:50%;border:none;background:var(--clay);color:#fff;font-size:26px;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(216,90,48,.4);animation:mpulse 2s ease-in-out infinite;}
+  @keyframes mpulse{0%,100%{box-shadow:0 6px 18px rgba(216,90,48,.35);}50%{box-shadow:0 6px 26px rgba(216,90,48,.6);}}
+  .mic-label{font-size:12px;color:var(--muted);}
+
+  /* wrap */
+  .celebrate{padding:34px 26px 14px;text-align:center;}
+  .metrics{display:flex;gap:10px;}
+  .metric{flex:1;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px 10px;text-align:center;}
+  .metric .n{font-size:24px;font-weight:600;color:var(--navy);}
+  .metric .l{font-size:11px;color:var(--muted);margin-top:2px;}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px;}
+  .card.amber{background:#FCF3E1;border-color:var(--amber);}
+  .card h3{font-size:15px;font-weight:600;margin-bottom:10px;display:flex;align-items:center;gap:8px;}
+  .memchip{display:inline-flex;align-items:center;gap:6px;background:rgba(29,58,95,.08);color:var(--navy);border-radius:20px;padding:7px 12px;font-size:13px;margin:0 6px 8px 0;}
+  .streakbar{display:flex;align-items:center;gap:10px;background:var(--clay-soft);border:1px solid #F0DCC9;border-radius:14px;padding:14px 16px;}
+  .streakbar .f{font-size:26px;}
+  .nextcard{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px;}
+
+  .mb8{margin-bottom:8px;}.mb14{margin-bottom:14px;}.mb20{margin-bottom:20px;}.mb26{margin-bottom:26px;}
+  .mt8{margin-top:8px;}.mt14{margin-top:14px;}.mt20{margin-top:20px;}
+</style>
+</head>
+<body>
+<div class="toolbar">
+  <span class="brand">Safa · prototype</span>
+  <button onclick="go('splash')">▶ New-user journey</button>
+  <button onclick="go('rhome')">↩ Returning user</button>
+  <span class="spacer"></span>
+  <span class="hint" id="hint">Tap through the app · use the buttons to jump between flows</span>
+</div>
+
+<div class="stage">
+  <div class="phone">
+    <div class="notch"></div>
+
+    <!-- ============ SPLASH ============ -->
+    <div class="screen" data-s="splash">
+      <div class="splash">
+        <div class="logo-mark rtl">ש</div>
+        <div class="wordmark rtl">שׂפה</div>
+        <div style="font-weight:600;color:var(--navy);font-size:17px;margin-top:2px;">Safa</div>
+        <p class="sub mt14" style="max-width:260px;">Learn Hebrew the way you actually use it — by talking with a tutor who remembers you.</p>
+        <div style="width:100%;margin-top:40px;">
+          <button class="btn btn-primary" onclick="go('signup')">Get started</button>
+          <button class="btn btn-ghost mt8" onclick="go('signup')">I already have an account</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ SIGNUP ============ -->
+    <div class="screen" data-s="signup">
+      <div class="statusbar"></div>
+      <div class="body pad">
+        <div class="topbar"><span class="back" onclick="go('splash')">‹</span></div>
+        <h1 class="mb8">Create your account</h1>
+        <p class="sub mb26">One minute and you're in. No credit card.</p>
+        <button class="btn btn-outline mb14" onclick="go('onbGoal')"><span></span> Continue with Apple</button>
+        <button class="btn btn-outline mb14" onclick="go('onbGoal')"><span></span> Continue with Google</button>
+        <div class="center sub" style="margin:6px 0 14px;">or</div>
+        <div class="field-lite" style="border:1px solid var(--border);border-radius:14px;padding:14px 16px;color:var(--muted);background:#fff;">erosen34@gmail.com</div>
+      </div>
+      <div class="footer">
+        <button class="btn btn-primary" onclick="go('onbGoal')">Continue</button>
+      </div>
+    </div>
+
+    <!-- ============ ONB: GOAL ============ -->
+    <div class="screen" data-s="onbGoal">
+      <div class="statusbar"></div>
+      <div class="body pad">
+        <div class="topbar"><span class="back" onclick="go('signup')">‹</span></div>
+        <div class="steps"><span class="dot cur"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+        <h1 class="mb8">Why are you learning Hebrew?</h1>
+        <p class="sub mb20">This helps Maya pick what matters to you.</p>
+        <div class="choices" data-single>
+          <div class="choice" onclick="pick(this,'goal')"><span class="ic">👨‍👩‍👧</span><div><div class="tt">Family &amp; relationships</div><div class="ds">Talk with partner, kids, in-laws</div></div><span class="tick">✓</span></div>
+          <div class="choice" onclick="pick(this,'goal')"><span class="ic">✈️</span><div><div class="tt">Travel to Israel</div><div class="ds">Get around, order, connect</div></div><span class="tick">✓</span></div>
+          <div class="choice" onclick="pick(this,'goal')"><span class="ic">💼</span><div><div class="tt">Work</div><div class="ds">Meetings, email, colleagues</div></div><span class="tick">✓</span></div>
+          <div class="choice" onclick="pick(this,'goal')"><span class="ic">🌿</span><div><div class="tt">Roots &amp; culture</div><div class="ds">Heritage, prayer, community</div></div><span class="tick">✓</span></div>
+        </div>
+      </div>
+      <div class="footer"><button class="btn btn-primary" id="goalNext" style="opacity:.45;pointer-events:none;" onclick="go('onbLevel')">Continue</button></div>
+    </div>
+
+    <!-- ============ ONB: LEVEL ============ -->
+    <div class="screen" data-s="onbLevel">
+      <div class="statusbar"></div>
+      <div class="body pad">
+        <div class="topbar"><span class="back" onclick="go('onbGoal')">‹</span></div>
+        <div class="steps"><span class="dot done"></span><span class="dot cur"></span><span class="dot"></span><span class="dot"></span></div>
+        <h1 class="mb8">How's your Hebrew right now?</h1>
+        <p class="sub mb20">Be honest — Maya adjusts as she gets to know you.</p>
+        <div class="choices" data-single>
+          <div class="choice" onclick="pick(this,'level')"><span class="ic">🌱</span><div><div class="tt">Just starting</div><div class="ds">A few words, the alphabet</div></div><span class="tick">✓</span></div>
+          <div class="choice" onclick="pick(this,'level')"><span class="ic">🗣️</span><div><div class="tt">Can get by</div><div class="ds">Simple sentences, slowly</div></div><span class="tick">✓</span></div>
+          <div class="choice" onclick="pick(this,'level')"><span class="ic">💬</span><div><div class="tt">Conversational</div><div class="ds">Everyday chats, some gaps</div></div><span class="tick">✓</span></div>
+          <div class="choice" onclick="pick(this,'level')"><span class="ic">📚</span><div><div class="tt">Advanced</div><div class="ds">Fluent-ish, want polish</div></div><span class="tick">✓</span></div>
+        </div>
+      </div>
+      <div class="footer"><button class="btn btn-primary" id="levelNext" style="opacity:.45;pointer-events:none;" onclick="go('onbLife')">Continue</button></div>
+    </div>
+
+    <!-- ============ ONB: LIFE (memory seed) ============ -->
+    <div class="screen" data-s="onbLife">
+      <div class="statusbar"></div>
+      <div class="body pad">
+        <div class="topbar"><span class="back" onclick="go('onbLevel')">‹</span></div>
+        <div class="steps"><span class="dot done"></span><span class="dot done"></span><span class="dot cur"></span><span class="dot"></span></div>
+        <h1 class="mb8">What's going on in your life?</h1>
+        <p class="sub mb20">Pick a few. Maya will remember and bring them up — just like a real tutor.</p>
+        <div class="chipwrap" data-multi>
+          <span class="chip" onclick="toggleChip(this)">New job</span>
+          <span class="chip" onclick="toggleChip(this)">Kids in school</span>
+          <span class="chip" onclick="toggleChip(this)">Planning a trip</span>
+          <span class="chip" onclick="toggleChip(this)">Just moved</span>
+          <span class="chip" onclick="toggleChip(this)">New relationship</span>
+          <span class="chip" onclick="toggleChip(this)">Caring for parents</span>
+          <span class="chip" onclick="toggleChip(this)">Studying</span>
+          <span class="chip" onclick="toggleChip(this)">Big hobby</span>
+        </div>
+        <div class="card mt20" style="background:var(--clay-soft);border-color:#F0DCC9;">
+          <div style="font-size:13px;color:var(--clay-ink);line-height:1.5;">Anything you tell Maya in conversation gets remembered too — this is just a head start.</div>
+        </div>
+      </div>
+      <div class="footer"><button class="btn btn-primary" onclick="go('onbCommit')">Continue</button></div>
+    </div>
+
+    <!-- ============ ONB: COMMIT ============ -->
+    <div class="screen" data-s="onbCommit">
+      <div class="statusbar"></div>
+      <div class="body pad">
+        <div class="topbar"><span class="back" onclick="go('onbLife')">‹</span></div>
+        <div class="steps"><span class="dot done"></span><span class="dot done"></span><span class="dot done"></span><span class="dot cur"></span></div>
+        <h1 class="mb8">How much time each day?</h1>
+        <p class="sub mb20">Sessions flex to fit. You can change this anytime.</p>
+        <div class="choices" data-single>
+          <div class="choice" onclick="pick(this,'commit')"><span class="ic">☕</span><div><div class="tt">5 minutes</div><div class="ds">A quick daily chat</div></div><span class="tick">✓</span></div>
+          <div class="choice sel" onclick="pick(this,'commit')"><span class="ic">🔥</span><div><div class="tt">10 minutes</div><div class="ds">Steady progress — most popular</div></div><span class="tick">✓</span></div>
+          <div class="choice" onclick="pick(this,'commit')"><span class="ic">🚀</span><div><div class="tt">15 minutes</div><div class="ds">Serious momentum</div></div><span class="tick">✓</span></div>
+        </div>
+      </div>
+      <div class="footer"><button class="btn btn-primary" onclick="buildPlan()">Build my first session</button></div>
+    </div>
+
+    <!-- ============ BUILDING ============ -->
+    <div class="screen" data-s="building">
+      <div class="splash">
+        <div class="spinner mb20"></div>
+        <h2 class="center mb8" id="buildTitle">Maya is building your first session…</h2>
+        <p class="sub center" style="max-width:250px;">Using your goals to line up a conversation that fits you.</p>
+      </div>
+    </div>
+
+    <!-- ============ MEET MAYA ============ -->
+    <div class="screen" data-s="meet">
+      <div class="statusbar"></div>
+      <div class="body pad center" style="display:flex;flex-direction:column;justify-content:center;">
+        <div class="avatar" style="width:110px;height:110px;font-size:44px;margin:0 auto 20px;" >מ</div>
+        <h1 class="mb8">Meet Maya</h1>
+        <p class="sub mb20" style="max-width:290px;margin-inline:auto;">Your tutor. She talks with you, gently corrects as you go, and remembers what matters to you between sessions.</p>
+        <div class="greet-bubble rtl" style="text-align:right;max-width:300px;margin:0 auto;">שלום אלי, אני מאיה 👋 מוכן להתחיל?</div>
+        <div class="sub mt8">"Hi Eli, I'm Maya. Ready to begin?"</div>
+      </div>
+      <div class="footer"><button class="btn btn-primary" onclick="go('plan')">See today's plan</button></div>
+    </div>
+
+    <!-- ============ PLAN (first session) ============ -->
+    <div class="screen" data-s="plan">
+      <div class="statusbar"></div>
+      <div class="body pad">
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;padding:12px 0 20px;">
+          <div><div style="font-size:13px;color:var(--muted);">Your first session</div><h1 style="font-size:24px;">Let's begin, Eli</h1></div>
+          <div class="streak-chip">🔥 Day 1</div>
+        </div>
+        <div class="note-label">Maya</div>
+        <div class="maya-note">שמח <span class="w" onclick="showGloss('glossP','להכיר','to meet')">להכיר</span>, אלי! הכנתי לך שיעור ראשון קצר — נדבר, <span class="w" onclick="showGloss('glossP','נתרגל','we\'ll practice')">נתרגל</span> קצת, ומשם נצא לדרך.</div>
+        <div class="note-hint">👆 Tap any word for its meaning</div>
+        <div class="gloss" id="glossP"></div>
+        <div style="display:flex;align-items:baseline;justify-content:space-between;margin:24px 0 12px;"><span class="kicker">Today's plan</span><span class="plan-time">~10 min</span></div>
+        <div class="plan-list">
+          <div class="plan-row"><span class="pic" style="background:var(--clay-soft);color:var(--clay-ink);">☕</span><div><div class="pt">Get to know each other</div><div class="pd">your work, your family</div></div><span class="dur">3 min</span></div>
+          <div class="plan-row"><span class="pic" style="background:var(--green-tint);color:var(--green-ink);">🍽️</span><div><div class="pt">Role-play: at the café</div><div class="pd">order, ask the price</div></div><span class="dur">5 min</span></div>
+          <div class="plan-row"><span class="pic" style="background:#E6F1FB;color:#185FA5;">🔁</span><div><div class="pt">Quick review</div><div class="pd">lock in new words</div></div><span class="dur">2 min</span></div>
+        </div>
+      </div>
+      <div class="footer">
+        <button class="btn btn-clay" onclick="startSession('new')">🎙️ Start session</button>
+        <button class="btn btn-ghost mt8" onclick="go('plan')">Something else today ›</button>
+      </div>
+    </div>
+
+    <!-- ============ SESSION ============ -->
+    <div class="screen" data-s="session">
+      <div class="statusbar"></div>
+      <div class="sess-head">
+        <span class="back" onclick="endSessionEarly()">‹</span>
+        <div class="avatar" style="width:38px;height:38px;font-size:16px;">מ</div>
+        <div><div class="nm">Maya</div><div class="st" id="sessStatus">● live · 0:00</div></div>
+        <span class="count" id="segCount">1 / 3</span>
+      </div>
+      <div class="spine" id="spine"></div>
+      <div class="msgs" id="msgs"></div>
+      <div class="dock" id="dock"></div>
+    </div>
+
+    <!-- ============ WRAP ============ -->
+    <div class="screen" data-s="wrap">
+      <div class="statusbar"></div>
+      <div class="body">
+        <div class="celebrate">
+          <div style="font-size:44px;">🎉</div>
+          <h1 class="mt8" id="wrapTitle">Nice work, Eli!</h1>
+          <p class="sub mt8" id="wrapSub">You just had a real Hebrew conversation.</p>
+        </div>
+        <div class="pad">
+          <div class="metrics mb20">
+            <div class="metric"><div class="n" id="mMin">9</div><div class="l">minutes</div></div>
+            <div class="metric"><div class="n" id="mTurns">6</div><div class="l">turns</div></div>
+            <div class="metric"><div class="n" id="mWords">5</div><div class="l">new words</div></div>
+          </div>
+
+          <div class="card mb14">
+            <h3 style="color:var(--green-ink);">✓ What you nailed</h3>
+            <div class="sitem"><span class="ck">✓</span><span class="tx">Feminine agreement (בת אחת)</span></div>
+            <div class="sitem"><span class="ck">✓</span><span class="tx">Natural café ordering — polite register</span></div>
+            <div class="sitem"><span class="ck">✓</span><span class="tx">Used a brand-new word (מתכנן) in a sentence</span></div>
+          </div>
+
+          <div class="card amber mb14">
+            <h3 style="color:var(--amber-ink);">💡 Your one focus for next time</h3>
+            <div style="font-size:14px;color:var(--ink-soft);line-height:1.5;margin-bottom:10px;">Verb–object phrasing when ordering. You said <span class="rtl">"אני רוצה"</span> — more natural is <span class="rtl" style="color:var(--green-ink);font-weight:600;">"אפשר לקבל"</span>.</div>
+            <div style="font-size:13px;color:var(--muted);">Maya will bring this back so it sticks.</div>
+          </div>
+
+          <div class="card mb14">
+            <h3>🧠 Maya's remembering</h3>
+            <div>
+              <span class="memchip">💼 Works as an architect</span>
+              <span class="memchip">👧 Daughter started 1st grade</span>
+              <span class="memchip">☕ Likes a latte</span>
+            </div>
+            <div style="font-size:12px;color:var(--muted);margin-top:4px;">She'll pick up here next time.</div>
+          </div>
+
+          <div class="streakbar mb20"><span class="f">🔥</span><div><div style="font-weight:600;">Day 1 streak started</div><div style="font-size:13px;color:var(--clay-ink);">Come back tomorrow to keep it alive</div></div></div>
+
+          <div class="kicker mb8">Next up</div>
+          <div class="nextcard mb26"><span style="font-size:22px;">💊</span><div><div style="font-weight:600;">Role-play: at the pharmacy</div><div style="font-size:13px;color:var(--muted);">building on today's ordering practice</div></div></div>
+        </div>
+      </div>
+      <div class="footer">
+        <button class="btn btn-primary" onclick="go('rhome')">Done</button>
+        <button class="btn btn-ghost mt8" onclick="startSession(currentFlow)">Review full transcript ›</button>
+      </div>
+    </div>
+
+    <!-- ============ RETURNING HOME ============ -->
+    <div class="screen" data-s="rhome">
+      <div class="statusbar"></div>
+      <div class="body pad">
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;padding:12px 0 20px;">
+          <div><div style="font-size:13px;color:var(--muted);">Wednesday evening</div><h1 style="font-size:24px;">Welcome back, Eli</h1></div>
+          <div class="streak-chip">🔥 6</div>
+        </div>
+        <div class="note-label">Maya</div>
+        <div class="maya-note">ערב טוב אלי! <span class="w" onclick="showGloss('glossR','נועה','Noa')">נועה</span> התחילה <span class="w" onclick="showGloss('glossR','כיתה א׳','first grade')">כיתה א׳</span> בפעם שעברה — איך היא <span class="w" onclick="showGloss('glossR','מסתדרת','is getting on')">מסתדרת</span>? הכנתי לך משהו.</div>
+        <div class="note-hint">👆 Tap any word for its meaning</div>
+        <div class="gloss" id="glossR"></div>
+        <div style="display:flex;align-items:baseline;justify-content:space-between;margin:24px 0 12px;"><span class="kicker">Today's plan</span><span class="plan-time">~10 min</span></div>
+        <div class="plan-list">
+          <div class="plan-row"><span class="pic" style="background:var(--clay-soft);color:var(--clay-ink);">👧</span><div><div class="pt">Catch up about Noa</div><div class="pd">school, her new friend</div></div><span class="dur">3 min</span></div>
+          <div class="plan-row"><span class="pic" style="background:var(--green-tint);color:var(--green-ink);">💊</span><div><div class="pt">Role-play: at the pharmacy</div><div class="pd">picking up where you left off</div></div><span class="dur">5 min</span></div>
+          <div class="plan-row"><span class="pic" style="background:#E6F1FB;color:#185FA5;">🔁</span><div><div class="pt">Review your focus word</div><div class="pd">"אפשר לקבל" from last time</div></div><span class="dur">2 min</span></div>
+        </div>
+      </div>
+      <div class="footer">
+        <button class="btn btn-clay" onclick="startSession('return')">🎙️ Start today's session</button>
+        <button class="btn btn-ghost mt8" onclick="go('rhome')">I'd rather practice something else ›</button>
+      </div>
+    </div>
+
+  </div>
+  <div class="caption" id="caption">New-user journey · splash</div>
+</div>
+
+<script>
+/* ---------- router ---------- */
+const captions = {
+  splash:'New-user journey · welcome', signup:'New-user journey · sign up',
+  onbGoal:'Onboarding · goal', onbLevel:'Onboarding · level', onbLife:'Onboarding · life context (memory seed)',
+  onbCommit:'Onboarding · daily goal', building:'Onboarding · building plan', meet:'Onboarding · meet the tutor',
+  plan:'First session · the plan', session:'In session', wrap:'Session wrap-up',
+  rhome:'Returning user · memory greeting + plan'
+};
+function go(s){
+  document.querySelectorAll('.screen').forEach(e=>e.classList.remove('active'));
+  const el=document.querySelector('[data-s="'+s+'"]');
+  el.classList.add('active');
+  el.querySelector('.body,.splash,.msgs')&&(el.querySelector('.body')&&(el.querySelector('.body').scrollTop=0));
+  document.getElementById('caption').textContent=captions[s]||s;
+}
+/* ---------- onboarding selects ---------- */
+function pick(el,group){
+  el.parentElement.querySelectorAll('.choice').forEach(c=>c.classList.remove('sel'));
+  el.classList.add('sel');
+  const nx=document.getElementById(group+'Next');
+  if(nx){nx.style.opacity='1';nx.style.pointerEvents='auto';}
+}
+function toggleChip(el){el.classList.toggle('sel');}
+function showGloss(id,he,en){
+  const g=document.getElementById(id);
+  g.innerHTML='<span class="he">'+he+'</span> — <span class="en">'+en+'</span>';
+  g.classList.add('on');
+}
+function buildPlan(){
+  go('building');
+  setTimeout(()=>go('meet'),2100);
+}
+
+/* ---------- session engine ---------- */
+let currentFlow='new';
+let blockIdx=0, elapsed=0, timer=null;
+
+const segMeta={
+  new:[{icon:'☕',label:'Get to know'},{icon:'🍽️',label:'Café scene'},{icon:'🔁',label:'Review'}],
+  return:[{icon:'👧',label:'Catch up'},{icon:'💊',label:'Pharmacy'},{icon:'🔁',label:'Review'}]
+};
+function buildSpine(flow){
+  document.getElementById('spine').innerHTML=segMeta[flow].map((s,i)=>
+    '<div class="step" data-i="'+(i+1)+'"><div class="ring">'+s.icon+'</div><div class="lb">'+s.label+'</div></div>').join('');
+}
+function updateSpine(active){
+  document.querySelectorAll('#spine .step').forEach(st=>{
+    const i=+st.dataset.i;st.classList.remove('done','active');
+    if(i<active){st.classList.add('done');st.querySelector('.ring').innerHTML='✓';}
+    else{st.querySelector('.ring').innerHTML=segMeta[currentFlow][i-1].icon;if(i===active)st.classList.add('active');}
+  });
+  document.getElementById('segCount').textContent=active+' / 3';
+}
+function resetDock(){
+  document.getElementById('dock').innerHTML=
+    '<div class="tools"><button class="tool">?</button>'+
+    '<button class="mic" id="micBtn" onclick="advance()">🎙️</button>'+
+    '<button class="tool">⌨</button></div>'+
+    '<div class="mic-label">Tap to answer Maya</div>';
+}
+function morphDock(){
+  document.getElementById('dock').innerHTML=
+    '<button class="btn btn-primary" style="width:100%;" onclick="finishSession()">Finish session →</button>';
+}
+
+const scripts = {
+  new:[
+    {seg:1,segName:'Segment 1 · Get to know each other',auto:true,msgs:[
+      {role:'tutor',type:'voice',dur:'0:11',he:'שלום אלי! נעים להכיר. ספר לי קצת על עצמך — מה אתה עושה ביום?',en:'Hi Eli! Nice to meet you. Tell me a bit about yourself — what do you do during the day?'}
+    ]},
+    {seg:1,segName:'Segment 1 · Get to know each other',msgs:[
+      {role:'user',type:'text',he:'אני עובד כאדריכל. אני בונה בתים.',en:'I work as an architect. I build houses.'},
+      {role:'tutor',type:'voice',dur:'0:16',he:'נהדר! אדריכלות זה מקצוע יפה. יש לך משפחה?',en:'Wonderful! Architecture is a beautiful profession. Do you have family?',
+        tip:{kind:'correction',items:[{type:'word choice',o:'בונה בתים',c:'מתכנן בתים',ex:'As an architect you design (מתכנן) buildings — בונה means physically build.'}]}}
+    ]},
+    {seg:1,segName:'Segment 1 · Get to know each other',msgs:[
+      {role:'user',type:'voice',dur:'0:20',he:'כן, יש לי בת אחת. היא התחילה כיתה א׳.',en:'Yes, I have one daughter. She started first grade.'},
+      {role:'tutor',type:'voice',dur:'0:13',he:'כמה מרגש! ואיך קוראים לה?',en:'How exciting! And what is her name?',
+        tip:{kind:'flawless',items:['Correct feminine number agreement (בת אחת)','Natural, clear sentence order']}}
+    ]},
+    {seg:2,segName:'Segment 2 · Role-play at the café',msgs:[
+      {seg:'card',text:'☕  New scene · you\'re at a café, Maya is the waiter'},
+      {role:'tutor',type:'voice',dur:'0:14',he:'בוא נתרגל סיטואציה. אנחנו בבית קפה ואני המלצרית. מה תרצה להזמין?',en:"Let's practice a scene. We're at a café and I'm the waiter. What would you like to order?"}
+    ]},
+    {seg:2,segName:'Segment 2 · Role-play at the café',msgs:[
+      {role:'user',type:'voice',dur:'0:15',he:'אני רוצה קפה הפוך ומים, בבקשה. כמה זה עולה?',en:'I want a latte and water, please. How much is it?'},
+      {role:'tutor',type:'voice',dur:'0:12',he:'בטח! זה עשרים ושניים שקלים.',en:'Sure! That\'s twenty-two shekels.',
+        tip:{kind:'correction',items:[{type:'register',o:'אני רוצה',c:'אפשר לקבל',ex:'"אני רוצה" (I want) works, but "אפשר לקבל" (may I have) sounds more natural and polite when ordering.'}]}}
+    ]},
+    {seg:3,segName:'Segment 3 · Quick review',msgs:[
+      {seg:'card',text:'🔁  Locking in a new word'},
+      {role:'tutor',type:'voice',dur:'0:10',he:'יופי! לפני שנסיים — תשתמש במילה "מתכנן" במשפט.',en:'Great! Before we finish — use the word "design/plan" (מתכנן) in a sentence.'}
+    ]},
+    {seg:3,segName:'Segment 3 · Quick review',last:true,msgs:[
+      {role:'user',type:'voice',dur:'0:08',he:'אני מתכנן בית חדש עכשיו.',en:"I'm designing a new house now."},
+      {role:'tutor',type:'voice',dur:'0:09',he:'מצוין, אלי! זהו להיום. נתראה מחר 👋',en:"Excellent, Eli! That's it for today. See you tomorrow 👋",
+        tip:{kind:'flawless',items:['Used the new word correctly in context','Present-tense verb agreement spot on']}}
+    ]}
+  ],
+  return:[
+    {seg:1,segName:'Segment 1 · Catch up about Noa',auto:true,msgs:[
+      {role:'tutor',type:'voice',dur:'0:12',he:'ערב טוב אלי! ספר לי — איך נועה מסתדרת בכיתה א׳?',en:'Good evening Eli! Tell me — how is Noa settling into first grade?'}
+    ]},
+    {seg:1,segName:'Segment 1 · Catch up about Noa',msgs:[
+      {role:'user',type:'voice',dur:'0:17',he:'היא מאוד אוהבת. יש לה חברה חדשה בכיתה.',en:'She loves it. She has a new friend in class.'},
+      {role:'tutor',type:'voice',dur:'0:11',he:'איזה יופי! חברות זה הכי חשוב.',en:'How lovely! Friendship is the most important thing.',
+        tip:{kind:'flawless',items:['Correct possessive (יש לה)','Feminine agreement on חדשה']}}
+    ]},
+    {seg:2,segName:'Segment 2 · Role-play at the pharmacy',msgs:[
+      {seg:'card',text:'💊  New scene · you\'re at the pharmacy, Maya is the pharmacist'},
+      {role:'tutor',type:'voice',dur:'0:10',he:'עכשיו נתרגל. אתה בבית מרקחת ואני הרוקחת. מה אתה צריך?',en:"Now let's practice. You're at the pharmacy and I'm the pharmacist. What do you need?"}
+    ]},
+    {seg:2,segName:'Segment 2 · Role-play at the pharmacy',msgs:[
+      {role:'user',type:'voice',dur:'0:14',he:'אני צריך תרופה לכאב ראש. אפשר לקבל משהו?',en:'I need medicine for a headache. Can I have something?'},
+      {role:'tutor',type:'voice',dur:'0:13',he:'בוודאי. יש לי כדורים טובים בשבילך.',en:'Of course. I have good pills for you.',
+        tip:{kind:'flawless',items:['You used "אפשר לקבל" — exactly your focus from last time!','Clear, complete request']}}
+    ]},
+    {seg:3,segName:'Segment 3 · Review',last:true,msgs:[
+      {role:'user',type:'voice',dur:'0:09',he:'תודה רבה! כמה אני חייב?',en:'Thank you! How much do I owe?'},
+      {role:'tutor',type:'voice',dur:'0:09',he:'מעולה, אלי! השתפרת מאוד. נתראה מחר 👋',en:"Excellent, Eli! You've improved a lot. See you tomorrow 👋",
+        tip:{kind:'flawless',items:['Natural closing question','Great momentum on your streak']}}
+    ]}
+  ]
+};
+
+function startSession(flow){
+  currentFlow=flow;
+  blockIdx=0; elapsed=0;
+  document.getElementById('msgs').innerHTML='';
+  buildSpine(flow);
+  resetDock();
+  go('session');
+  if(timer) clearInterval(timer);
+  timer=setInterval(()=>{elapsed++;document.getElementById('sessStatus').textContent='● live · '+fmt(elapsed);},1000);
+  revealBlock();      /* auto-reveal Maya's opening prompt */
+}
+
+function fmt(s){const m=Math.floor(s/60);const r=s%60;return m+':'+(r<10?'0':'')+r;}
+
+function revealBlock(){
+  const script=scripts[currentFlow];
+  if(blockIdx>=script.length) return;
+  const block=script[blockIdx];
+  updateSpine(block.seg);
+  block.msgs.forEach((m,i)=>setTimeout(()=>renderMsg(m),i*450));
+  if(block.last){
+    setTimeout(morphDock,block.msgs.length*450+400);
+  }
+  blockIdx++;
+}
+function advance(){ revealBlock(); }
+
+let tipSeq=0;
+function renderMsg(m){
+  const wrap=document.getElementById('msgs');
+  if(m.seg==='card'){
+    const d=document.createElement('div');d.className='seg-card';d.textContent=m.text;wrap.appendChild(d);scrollBottom();return;
+  }
+  const row=document.createElement('div');row.className='row '+m.role;
+  if(m.role==='tutor'){const av=document.createElement('div');av.className='mini';av.textContent='מ';row.appendChild(av);}
+  const inner=document.createElement('div');inner.className='m';
+  const time=document.createElement('div');time.className='mt';time.textContent=nowTime();inner.appendChild(time);
+
+  let media;
+  if(m.type==='text'){
+    media=document.createElement('div');media.className='bubble rtl';media.textContent=m.he;
+  }else{
+    media=document.createElement('div');media.className='vn';
+    media.innerHTML='<button class="play">▶</button>'+wavebars()+'<span class="dur">'+m.dur+'</span>';
+  }
+
+  if(m.tip){
+    const id='tip'+(tipSeq++);
+    const holder=document.createElement('div');holder.className='vn-tip';
+    holder.appendChild(media);
+    const badge=document.createElement('div');
+    badge.className='badge '+m.tip.kind;
+    if(m.tip.kind==='correction'){
+      badge.innerHTML='💡'+(m.tip.items.length>1?'<span class="bcount">'+m.tip.items.length+'</span>':'');
+    }else{badge.innerHTML='✓';}
+    badge.onclick=()=>toggleTip(id);
+    holder.appendChild(badge);
+    inner.appendChild(holder);
+    const st=document.createElement('button');st.className='showtext';st.textContent='show text';st.onclick=function(){this.previousSibling.querySelector('.vn')&&flipText(this,m);};
+    inner.appendChild(st);
+    /* tip card */
+    const tip=buildTip(id,m.tip);
+    row.appendChild(inner);wrap.appendChild(row);wrap.appendChild(tip);
+    scrollBottom();return;
+  }
+
+  inner.appendChild(media);
+  if(m.type==='voice'){
+    const st=document.createElement('button');st.className='showtext';st.textContent='show text';
+    st.onclick=function(){flipText(this,m);};
+    inner.appendChild(st);
+  }
+  row.appendChild(inner);wrap.appendChild(row);scrollBottom();
+}
+
+function flipText(btn,m){
+  const inner=btn.parentElement;
+  if(inner.querySelector('.revealtext')){inner.querySelector('.revealtext').remove();btn.textContent='show text';return;}
+  const t=document.createElement('div');t.className='revealtext';
+  t.style.cssText='margin-top:6px;font-size:13px;color:var(--ink-soft);';
+  t.innerHTML='<div class="rtl" style="font-size:15px;color:var(--ink);margin-bottom:2px;">'+m.he+'</div>'+m.en;
+  inner.insertBefore(t,btn);btn.textContent='hide text';scrollBottom();
+}
+
+function buildTip(id,tip){
+  const el=document.createElement('div');el.id=id;el.className='tip '+(tip.kind==='flawless'?'flawless':'')+' ';el.style.display='none';
+  let inner='';
+  if(tip.kind==='correction'){
+    inner+='<div class="tip-hd"><div class="ic">💡</div><div class="lb">'+(tip.items.length>1?tip.items.length+' tiny tips':'tiny tip')+'</div><button class="x" onclick="toggleTip(\''+id+'\')">✕</button></div>';
+    tip.items.forEach(it=>{
+      inner+='<div class="citem"><div class="ctype">'+it.type+'</div><div class="che"><span class="o">'+it.o+'</span> <span class="c">'+it.c+'</span></div><div class="cex">'+it.ex+'</div></div>';
+    });
+  }else{
+    inner+='<div class="tip-hd"><div class="ic">✓</div><div class="lb">clean hebrew</div><button class="x" onclick="toggleTip(\''+id+'\')">✕</button></div>';
+    tip.items.forEach(s=>{inner+='<div class="sitem"><span class="ck">✓</span><span class="tx">'+s+'</span></div>';});
+  }
+  el.innerHTML=inner;return el;
+}
+function toggleTip(id){const e=document.getElementById(id);if(e)e.style.display=e.style.display==='none'?'block':'none';scrollBottom();}
+
+function wavebars(){let h=[8,14,10,18,12,20,14,8,16,10,6,15,11];let s='<div class="wave">';h.forEach(x=>s+='<i style="height:'+x+'px"></i>');return s+'</div>';}
+function nowTime(){return '10:'+(30+Math.min(blockIdx*2,29))+' AM';}
+function scrollBottom(){const m=document.getElementById('msgs');setTimeout(()=>m.scrollTop=m.scrollHeight,60);}
+
+function finishSession(){
+  if(timer)clearInterval(timer);
+  if(currentFlow==='return'){
+    document.getElementById('wrapTitle').textContent='Great session, Eli!';
+    document.getElementById('wrapSub').textContent='Day 7 — your best streak yet.';
+    document.getElementById('mMin').textContent='8';
+    document.getElementById('mTurns').textContent='6';
+    document.getElementById('mWords').textContent='4';
+  }else{
+    document.getElementById('wrapTitle').textContent='Nice work, Eli!';
+    document.getElementById('wrapSub').textContent='You just had a real Hebrew conversation.';
+    document.getElementById('mMin').textContent='9';
+    document.getElementById('mTurns').textContent='6';
+    document.getElementById('mWords').textContent='5';
+  }
+  go('wrap');
+}
+function endSessionEarly(){ if(timer)clearInterval(timer); go(currentFlow==='return'?'rhome':'plan'); }
+
+/* init */
+go('splash');
+</script>
+</body>
+</html>
