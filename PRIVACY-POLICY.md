@@ -8,11 +8,6 @@ one. This page explains what that means for your data.
 
 Safa is currently in **private beta**.
 
-## Who we are
-
-Safa is operated by Wheat Hill Tech. For any question about this policy
-or your data, email hello@wheathill.dev.
-
 ## What we collect
 
 **Your account.** Your name and email address, and a password stored only as a
@@ -80,7 +75,7 @@ time — see below.
 
 ## Your choices
 
-- **Delete your data.** Email **deletemydata@wheathill.dev** and we will delete your
+- **Delete your data.** Email **deletemydata@safa.chat** and we will delete your
   account, transcripts, and notes. During the beta this is handled by hand,
   normally within a few days.
 - **Get a copy of your data.** Email the same address and we will send you what
@@ -106,6 +101,4 @@ for anything significant, tell beta testers directly.
 
 ## Contact
 
-hello@wheathill.dev
-
-This policy is governed by the laws of Illinois.
+hello@safa.chat
