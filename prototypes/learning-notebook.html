@@ -1,0 +1,1258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#FCFAF5">
+<title>Safa — Learning Notebook prototype</title>
+<style>
+  :root{
+    --paper:#EFEAE0; --surface:#FCFAF5; --card:#FFFFFF; --cream:#EFEBE1;
+    --ink:#2C2C2A; --ink-soft:#6b6459; --muted:#A8A296;
+    --navy:#1D3A5F; --line:#EDE6D6; --border:#E6DFD0;
+    --amber:#FAC775; --amber-bd:#BA7517; --amber-ink:#633806; --amber-tint:#F9EFD8;
+    --green:#C0DD97; --green-bd:#639922; --green-ink:#27500A; --green-tint:#EAF3DE;
+    --clay:#D85A30; --clay-soft:#FBF3E7; --clay-ink:#993C1D;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--paper);color:var(--ink);min-height:100vh;min-height:100dvh;padding:24px 0 48px;}
+  body.lab-open{overflow:hidden;}
+
+  /* ---------- lab panel (experiment controls) ---------- */
+  .labfab{position:fixed;top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));z-index:400;width:36px;height:36px;border-radius:50%;border:1px solid var(--border);background:rgba(255,255,255,.92);color:var(--muted);font-size:16px;cursor:pointer;box-shadow:0 2px 10px rgba(30,25,20,.12);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;font-family:inherit;}
+  .labfab:hover{color:var(--navy);border-color:var(--navy);}
+  .labscrim{position:fixed;inset:0;background:rgba(30,25,20,.35);z-index:450;opacity:0;pointer-events:none;transition:opacity .2s;}
+  .labscrim.show{opacity:1;pointer-events:auto;}
+  .lab{position:fixed;top:0;right:0;bottom:0;width:min(420px,100%);max-width:100%;background:#fff;z-index:460;transform:translateX(110%);transition:transform .28s cubic-bezier(.32,.72,0,1),visibility .28s;box-shadow:-8px 0 30px rgba(30,25,20,.18);display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);pointer-events:none;visibility:hidden;}
+  .lab.open{transform:translateX(0);pointer-events:auto;visibility:visible;}
+  .labhead{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--border);flex-shrink:0;}
+  .labhead .brand{font-weight:700;color:var(--navy);font-size:14px;}
+  .labhead .note{font-size:11px;color:var(--muted);}
+  .labhead .x{margin-left:auto;border:none;background:transparent;color:var(--muted);font-size:18px;cursor:pointer;padding:4px 8px;font-family:inherit;}
+  .labbody{flex:1;overflow-y:auto;padding:10px 14px 24px;-webkit-overflow-scrolling:touch;}
+  .lab .row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--line);}
+  .lab .row:last-child{border-bottom:none;margin-bottom:0;}
+  .lab .lb{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);width:72px;flex-shrink:0;}
+  .lab .lb.in{width:auto;margin-left:8px;}
+  .lab button{padding:6px 10px;border:1px solid var(--border);border-radius:7px;background:#fff;color:var(--ink-soft);font-size:12px;cursor:pointer;font-family:inherit;}
+  .lab button:hover{border-color:var(--muted);}
+  .lab button.on{background:var(--navy);color:#fff;border-color:var(--navy);}
+  .lab button.warn.on{background:var(--clay);border-color:var(--clay);}
+  .labtip{font-size:12px;color:var(--ink-soft);line-height:1.45;background:var(--cream);border-radius:10px;padding:10px 12px;margin-bottom:14px;}
+
+  /* ---------- phone ---------- */
+  .stage{display:flex;flex-direction:column;align-items:center;}
+  .phone{width:390px;height:844px;background:var(--surface);border-radius:44px;border:10px solid #12100E;box-shadow:0 24px 60px rgba(30,25,20,.28);overflow:hidden;position:relative;}
+  .notch{position:absolute;top:0;left:50%;transform:translateX(-50%);width:150px;height:26px;background:#12100E;border-bottom-left-radius:16px;border-bottom-right-radius:16px;z-index:120;}
+  .caption{margin-top:16px;font-size:12.5px;color:var(--ink-soft);max-width:520px;text-align:center;line-height:1.65;padding:0 16px;}
+  .caption b{color:var(--ink);}
+
+  /* Phone-first: real device = the app, no fake bezel / captions */
+  @media (max-width:720px){
+    body{padding:0;background:var(--surface);overscroll-behavior:none;}
+    .stage{width:100%;min-height:100dvh;position:relative;z-index:1;}
+    .phone{width:100%;height:100dvh;height:100svh;border:none;border-radius:0;box-shadow:none;touch-action:manipulation;}
+    .notch{display:none;}
+    .caption{display:none;}
+    .statusbar{height:max(14px,env(safe-area-inset-top)) !important;}
+    .dock{padding-bottom:max(18px,env(safe-area-inset-bottom)) !important;}
+    .foot{padding-bottom:max(22px,env(safe-area-inset-bottom)) !important;}
+    .labfab{opacity:.45;z-index:500;}
+    .labfab:active,.labfab:focus{opacity:1;}
+    button, .tok, .txtToggle, .unlockbtn, .mic, .endlink, .wmore, .enchip{-webkit-user-select:none;user-select:none;touch-action:manipulation;}
+  }
+
+  .screen{position:absolute;inset:0;display:none;flex-direction:column;background:var(--surface);}
+  .screen.active{display:flex;animation:fade .3s ease;}
+  @keyframes fade{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:none;}}
+  .statusbar{height:44px;flex-shrink:0;}
+
+  /* ---------- session header ---------- */
+  .head{display:flex;align-items:center;gap:11px;padding:0 20px 4px;flex-shrink:0;}
+  .head .back{font-size:24px;color:var(--navy);cursor:pointer;line-height:1;}
+  .avatar{width:34px;height:34px;border-radius:50%;background:var(--navy);color:var(--surface);display:flex;align-items:center;justify-content:center;font-weight:600;font-size:14px;flex-shrink:0;}
+  .head .nm{font-weight:600;font-size:14.5px;line-height:1.15;}
+  .head .stt{font-size:11.5px;color:var(--muted);}
+  .head .right{margin-left:auto;}
+
+  .nbpill{display:none;align-items:center;gap:6px;background:var(--green-tint);border:1px solid var(--green);color:var(--green-ink);border-radius:20px;padding:5px 11px;font-size:12.5px;font-weight:600;cursor:pointer;}
+  .nbpill.show{display:flex;}
+  .nbpill.bump{animation:bump .5s cubic-bezier(.34,1.56,.64,1);}
+  @keyframes bump{0%{transform:scale(1);}35%{transform:scale(1.28);}100%{transform:scale(1);}}
+
+  /* ---------- stage: orb pinned, text scrolls ---------- */
+  .sess{flex:1;display:flex;flex-direction:column;align-items:center;padding:4px 16px 0;min-height:0;}
+  .sess.centered{justify-content:center;padding-bottom:40px;}
+  .orbwrap{flex-shrink:0;display:flex;flex-direction:column;align-items:center;transition:.3s;}
+  .orb{width:128px;height:128px;border-radius:50%;background:var(--navy);color:var(--surface);display:flex;align-items:center;justify-content:center;font-size:48px;position:relative;transition:width .3s,height .3s,font-size .3s,background .3s;}
+  .orb.speaking::after{content:'';position:absolute;inset:-8px;border-radius:50%;border:2px solid var(--clay);animation:pulse 1.7s ease-out infinite;}
+  .orb.held{background:#8E9AA8;}
+  .shrinkOrb .orb{width:76px;height:76px;font-size:30px;}
+  @keyframes pulse{0%{opacity:.75;transform:scale(.95);}100%{opacity:0;transform:scale(1.26);}}
+  .phase{font-size:12.5px;color:var(--muted);margin-top:12px;letter-spacing:.02em;height:16px;}
+  .phase.held{color:var(--clay-ink);font-weight:600;}
+
+  .txtToggle{margin-top:14px;border:1px solid var(--border);background:#fff;border-radius:20px;padding:7px 15px;font-size:13px;color:var(--ink-soft);cursor:pointer;font-family:inherit;flex-shrink:0;}
+  .txtToggle.on{background:var(--navy);color:#fff;border-color:var(--navy);}
+
+  /* ---------- scrolling text pane ---------- */
+  .paneWrap{position:relative;width:100%;flex:1;min-height:0;display:none;margin-top:10px;}
+  .paneWrap.show{display:block;animation:fade .28s ease;}
+  .paneWrap::after{content:'';position:absolute;left:0;right:0;bottom:0;height:26px;background:linear-gradient(transparent,var(--surface));pointer-events:none;}
+  .pane{height:100%;overflow-y:auto;padding:2px 4px 26px;}
+  .pane::-webkit-scrollbar{width:0;}
+
+  .sblock{margin-bottom:14px;}
+  .sblock:last-of-type{margin-bottom:4px;}
+  .heline{direction:rtl;text-align:center;font-size:18.5px;line-height:1.95;color:var(--ink);}
+  .heline.dim{opacity:.4;}
+  .tok{cursor:default;padding:1px 2px;border-radius:5px;transition:background .18s,box-shadow .18s;}
+  .tappable .tok{cursor:pointer;}
+  .tappable.hinted .tok{box-shadow:0 1.5px 0 0 rgba(168,162,150,.5);}
+  .tappable .tok:hover{background:var(--cream);}
+  .tok.active{background:var(--amber-tint);box-shadow:0 1.5px 0 0 var(--amber-bd) !important;}
+  .tok.seen{background:var(--green-tint);box-shadow:0 1.5px 0 0 var(--green-bd) !important;}
+  .tok.locked{cursor:pointer;}
+  .pt{color:var(--muted);}
+
+  .enchip{display:inline-flex;align-items:center;justify-content:center;margin-inline-start:8px;border:1px solid var(--border);background:#fff;color:var(--navy);border-radius:11px;padding:1px 8px;font-size:10.5px;font-weight:700;letter-spacing:.4px;cursor:pointer;font-family:inherit;vertical-align:middle;direction:ltr;unicode-bidi:isolate;position:relative;z-index:2;line-height:1.4;}
+  .enchip:hover{border-color:var(--navy);background:var(--surface);}
+  .enchip.busy{color:var(--muted);border-style:dashed;}
+  .enchip.err{color:var(--clay-ink);border-color:var(--clay);}
+
+  .unlock{margin:14px auto 8px;display:flex;flex-direction:column;align-items:center;gap:7px;width:100%;}
+  .unlockbtn{border:1px solid var(--border);background:#fff;color:var(--navy);border-radius:20px;padding:9px 16px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;}
+  .unlockbtn:hover{border-color:var(--navy);}
+  .unlockbtn:disabled{opacity:.55;cursor:default;}
+  .unlockhint{font-size:11.5px;color:var(--muted);text-align:center;line-height:1.4;max-width:260px;}
+
+  .think{display:none;align-items:center;justify-content:center;gap:10px;margin:14px auto 8px;padding:12px 16px;border-radius:16px;background:var(--cream);width:fit-content;max-width:92%;}
+  .think.show{display:flex;animation:fade .25s ease;}
+  .thinkdots{display:flex;gap:4px;}
+  .thinkdots span{width:6px;height:6px;border-radius:50%;background:var(--navy);opacity:.35;animation:dot 1.1s ease-in-out infinite;}
+  .thinkdots span:nth-child(2){animation-delay:.15s;}
+  .thinkdots span:nth-child(3){animation-delay:.3s;}
+  @keyframes dot{0%,80%,100%{opacity:.25;transform:translateY(0);}40%{opacity:1;transform:translateY(-3px);}}
+  .thinktxt{font-size:12.5px;color:var(--ink-soft);}
+
+  .sheet.compact{padding-bottom:32px;}
+
+  .tbtn{margin:8px auto 0;display:flex;align-items:center;gap:6px;border:1px solid var(--border);background:#fff;border-radius:18px;padding:6px 14px;font-size:12.5px;color:var(--navy);cursor:pointer;font-family:inherit;font-weight:500;}
+  .tbtn:hover{border-color:var(--navy);}
+  .tbtn.hide{display:none;}
+
+  .enline{margin-top:7px;font-size:14px;line-height:1.55;color:var(--ink-soft);text-align:center;display:none;padding:0 6px;}
+  .enline.show{display:block;animation:fade .3s ease;}
+  .entok{padding:0 1px;border-radius:4px;transition:background .18s;}
+  .entok.lit{background:var(--amber-tint);color:var(--ink);}
+  .srcnote{display:block;font-size:11px;color:var(--amber-ink);margin-top:6px;}
+
+  .shim{margin:9px auto 0;width:200px;height:11px;border-radius:6px;background:linear-gradient(90deg,var(--line) 25%,#F7F2E6 50%,var(--line) 75%);background-size:200% 100%;animation:sh 1.1s linear infinite;display:none;}
+  .shim.show{display:block;}
+  @keyframes sh{0%{background-position:200% 0;}100%{background-position:-200% 0;}}
+
+  .failline{margin:9px auto 0;font-size:12px;color:var(--clay-ink);display:none;align-items:center;justify-content:center;gap:8px;}
+  .failline.show{display:flex;}
+  .failline button{border:1px solid var(--clay);background:#fff;color:var(--clay-ink);border-radius:14px;padding:3px 10px;font-size:11.5px;cursor:pointer;font-family:inherit;}
+
+  .movedchip{margin:12px auto 0;display:none;align-items:center;gap:7px;background:var(--clay-soft);border:1px solid var(--amber);color:var(--amber-ink);border-radius:18px;padding:6px 13px;font-size:12px;cursor:pointer;width:fit-content;}
+  .movedchip.show{display:flex;}
+  .microhint{margin:9px auto 0;font-size:11.5px;color:var(--muted);text-align:center;display:none;}
+  .microhint.show{display:block;animation:fade .4s ease;}
+  .rawtag{font-size:11px;color:var(--clay-ink);background:var(--clay-soft);border:1px dashed var(--amber-bd);border-radius:6px;padding:1px 6px;margin-bottom:7px;display:none;direction:ltr;}
+  .rawtag.show{display:inline-block;}
+
+  /* ---------- dock ---------- */
+  .dock{flex-shrink:0;padding:6px 22px 18px;display:flex;flex-direction:column;align-items:center;gap:7px;}
+  .mic{width:64px;height:64px;border-radius:50%;border:none;background:var(--clay);color:#fff;font-size:25px;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(216,90,48,.4);}
+  .mic:hover{filter:brightness(1.05);}
+  .miclb{font-size:11.5px;color:var(--muted);}
+  .endlink{font-size:12.5px;color:var(--muted);cursor:pointer;text-decoration:underline;text-underline-offset:3px;}
+
+  /* ---------- definition sheet ---------- */
+  .scrim{position:absolute;inset:0;background:rgba(30,25,20,.28);z-index:90;opacity:0;pointer-events:none;transition:opacity .25s;}
+  .scrim.show{opacity:1;pointer-events:auto;}
+  .sheet{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(180deg,#FFFDF8 0%,#F7F1E6 100%);border-radius:22px 22px 0 0;z-index:100;padding:10px 22px 28px;transform:translateY(102%);transition:transform .3s cubic-bezier(.32,.72,0,1);box-shadow:0 -8px 30px rgba(30,25,20,.16);max-height:78%;overflow-y:auto;}
+  .sheet.show{transform:translateY(0);}
+  .sheet::-webkit-scrollbar{width:0;}
+  .sheet::before{content:'';position:absolute;top:0;left:24px;right:24px;height:3px;border-radius:0 0 3px 3px;background:linear-gradient(90deg,var(--clay),var(--amber));opacity:.85;}
+  .grab{width:38px;height:4px;border-radius:2px;background:var(--border);margin:0 auto 18px;}
+  .sh-x{position:absolute;top:14px;right:18px;color:var(--muted);cursor:pointer;font-size:15px;}
+  .sh-body{animation:cardIn .38s cubic-bezier(.34,1.2,.64,1) both;}
+  @keyframes cardIn{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:none;}}
+  .sh-term{direction:rtl;font-size:32px;font-weight:700;line-height:1.25;color:var(--navy);letter-spacing:-.01em;}
+  .sh-phrase{direction:rtl;font-size:12.5px;color:var(--amber-ink);background:var(--amber-tint);border:1px solid rgba(186,117,23,.25);border-radius:12px;padding:5px 11px;display:inline-block;margin-top:12px;}
+  .sh-short{font-size:19px;color:var(--ink);margin-top:14px;font-weight:500;line-height:1.35;padding:12px 14px;background:rgba(255,255,255,.72);border:1px solid var(--border);border-radius:14px;box-shadow:0 1px 0 rgba(255,255,255,.8) inset;}
+  .sh-kept{display:inline-flex;align-items:center;gap:7px;margin-top:14px;font-size:12px;font-weight:600;color:var(--green-ink);background:var(--green-tint);border:1px solid var(--green);border-radius:20px;padding:5px 11px;animation:bump .45s cubic-bezier(.34,1.56,.64,1);}
+  .sh-kept .ico{width:15px;height:15px;border-radius:4px;background:var(--green);color:var(--green-ink);display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;line-height:1;flex-shrink:0;}
+  .sh-ctxlb{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);margin-top:6px;}
+  .sh-ctx{font-size:14px;color:var(--ink-soft);line-height:1.5;margin-top:5px;}
+  .sh-ensent{font-size:16.5px;line-height:1.6;color:var(--ink);margin-top:10px;padding:14px 15px;background:rgba(255,255,255,.72);border:1px solid var(--border);border-radius:14px;}
+  .sh-quote{direction:rtl;font-size:13.5px;color:var(--muted);margin-top:13px;padding:10px 12px;background:var(--surface);border-radius:10px;line-height:1.7;}
+  .sh-served{font-size:11px;color:var(--muted);margin-top:10px;font-style:italic;}
+  .sh-more{font-size:12px;color:var(--navy);margin-top:12px;}
+  .sh-quote em{font-style:normal;color:var(--ink);background:var(--amber-tint);border-radius:4px;padding:1px 3px;}
+
+  .receipt{display:flex;align-items:center;gap:8px;margin-top:16px;padding-top:13px;border-top:1px solid var(--line);font-size:13.5px;color:var(--green-ink);}
+  .receipt .tick{width:19px;height:19px;border-radius:50%;background:var(--green);color:var(--green-ink);display:flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0;animation:bump .45s cubic-bezier(.34,1.56,.64,1);}
+  .receipt .undo{margin-left:auto;color:var(--muted);text-decoration:underline;text-underline-offset:2px;cursor:pointer;font-size:12.5px;}
+  .receipt.gone{color:var(--muted);}
+  .receipt.gone .tick{background:var(--line);color:var(--muted);}
+
+  .sh-load .b{height:14px;width:210px;border-radius:7px;background:linear-gradient(90deg,var(--line) 25%,#F7F2E6 50%,var(--line) 75%);background-size:200% 100%;animation:sh 1.1s linear infinite;margin-bottom:10px;}
+  .sh-load .b.s2{width:255px;}
+  .sh-load .lbl{font-size:12px;color:var(--muted);margin:14px 0 12px;}
+  .sh-err h4{font-size:16px;font-weight:600;}
+  .sh-err p{font-size:13.5px;color:var(--ink-soft);margin-top:6px;line-height:1.5;}
+  .sh-err .acts{display:flex;gap:9px;margin-top:15px;}
+  .sh-err button{flex:1;padding:11px;border-radius:11px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;border:1px solid var(--border);background:#fff;color:var(--ink-soft);}
+  .sh-err button.pri{background:var(--navy);color:#fff;border-color:var(--navy);}
+
+  .toast{position:absolute;left:24px;right:24px;bottom:118px;background:var(--ink);color:#fff;border-radius:12px;padding:12px 15px;font-size:13.5px;display:flex;align-items:center;gap:10px;z-index:110;opacity:0;transform:translateY(10px);transition:.25s;pointer-events:none;}
+  .toast.show{opacity:1;transform:none;pointer-events:auto;}
+  .toast .u{margin-left:auto;color:var(--amber);font-weight:600;cursor:pointer;}
+  .flier{position:absolute;z-index:130;direction:rtl;font-size:18px;font-weight:600;color:var(--green-ink);background:var(--green-tint);border:1px solid var(--green);border-radius:10px;padding:4px 9px;pointer-events:none;transition:all .62s cubic-bezier(.5,-0.2,.3,1);}
+
+  /* ---------- recap / notebook ---------- */
+  .body{flex:1;overflow-y:auto;padding:0 22px;}
+  .body::-webkit-scrollbar{width:0;}
+  .rhead{padding:24px 0 4px;text-align:center;}
+  .rkick{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:var(--muted);}
+  .rhead h1{font-size:27px;font-weight:600;margin-top:7px;}
+  .rhead p{font-size:13.5px;color:var(--ink-soft);margin-top:7px;line-height:1.5;}
+  .metrics{display:flex;gap:9px;margin:18px 0 6px;}
+  .metric{flex:1;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:12px 6px;text-align:center;}
+  .metric .n{font-size:22px;font-weight:600;color:var(--navy);}
+  .metric .l{font-size:10.5px;color:var(--muted);margin-top:2px;}
+
+  .sect{margin-top:20px;}
+  .sect .st{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:var(--clay-ink);margin-bottom:4px;}
+  .sect .ss{font-size:12px;color:var(--muted);margin-bottom:11px;line-height:1.45;}
+
+  .wcard{background:linear-gradient(180deg,#FFFDF8 0%,#FCFAF5 100%);border:1px solid var(--border);border-radius:16px;padding:14px 15px;margin-bottom:9px;transition:.25s;box-shadow:0 1px 0 rgba(255,255,255,.8) inset;}
+  .wcard.out{opacity:.4;background:transparent;box-shadow:none;}
+  .wcard.open{border-color:rgba(29,58,95,.22);box-shadow:0 6px 18px rgba(30,25,20,.06);}
+  .wcard .wtop{display:flex;align-items:flex-start;gap:10px;}
+  .wcard .whe{direction:rtl;font-size:20px;font-weight:700;color:var(--navy);line-height:1.25;}
+  .wcard .wx{margin-left:auto;color:var(--muted);cursor:pointer;font-size:15px;padding:2px 4px;flex-shrink:0;}
+  .wcard .wx:hover{color:var(--clay);}
+  .wcard .wen{font-size:15px;color:var(--ink);margin-top:6px;font-weight:500;padding:9px 11px;background:rgba(255,255,255,.72);border:1px solid var(--border);border-radius:12px;}
+  .wcard .wmore{margin-top:10px;border:none;background:transparent;color:var(--navy);font-size:12.5px;font-weight:600;cursor:pointer;font-family:inherit;padding:0;display:inline-flex;align-items:center;gap:5px;}
+  .wcard .wmore:hover{color:var(--clay-ink);}
+  .wcard .wmore .chev{display:inline-block;transition:transform .2s;font-size:10px;}
+  .wcard.open .wmore .chev{transform:rotate(180deg);}
+  .wcard .wextra{display:none;margin-top:12px;padding-top:12px;border-top:1px solid var(--line);animation:fade .25s ease;}
+  .wcard.open .wextra{display:block;}
+  .wcard .wphrase{direction:rtl;font-size:12px;color:var(--amber-ink);background:var(--amber-tint);border:1px solid rgba(186,117,23,.25);border-radius:12px;padding:5px 10px;display:inline-block;margin-bottom:10px;}
+  .wcard .wctx{direction:rtl;font-size:13.5px;color:var(--ink-soft);line-height:1.7;padding:10px 12px;background:var(--surface);border-radius:12px;}
+  .wcard .wctx em{font-style:normal;color:var(--ink);background:var(--amber-tint);border-radius:4px;padding:1px 3px;}
+  .wcard .wnote{font-size:13px;color:var(--ink-soft);margin-top:10px;line-height:1.5;}
+  .wcard .wnotelb{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.55px;color:var(--muted);margin-top:12px;margin-bottom:4px;}
+
+  .cbox{width:21px;height:21px;border-radius:6px;border:1.5px solid var(--border);background:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;color:#fff;cursor:pointer;flex-shrink:0;}
+  .cbox.on{background:var(--green-bd);border-color:var(--green-bd);}
+
+  .undostrip{background:var(--cream);border-radius:11px;padding:10px 13px;font-size:12.5px;color:var(--ink-soft);display:none;align-items:center;gap:8px;}
+  .undostrip.show{display:flex;}
+  .undostrip .a{margin-left:auto;color:var(--navy);font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:2px;}
+
+  .sumcard{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:15px;}
+  .sumcard p{font-size:14px;line-height:1.6;color:var(--ink-soft);}
+  .sumcard .prov{font-size:11px;color:var(--muted);margin-top:10px;padding-top:10px;border-top:1px solid var(--line);}
+  .prep .b{height:12px;border-radius:6px;background:linear-gradient(90deg,var(--line) 25%,#F7F2E6 50%,var(--line) 75%);background-size:200% 100%;animation:sh 1.1s linear infinite;margin-bottom:8px;}
+  .prep .b:nth-child(2){width:82%;} .prep .b:nth-child(3){width:64%;}
+  .prep .lbl{font-size:11.5px;color:var(--muted);margin-top:9px;}
+
+  .empty{background:var(--cream);border-radius:14px;padding:20px 16px;text-align:center;}
+  .empty .e1{font-size:14px;color:var(--ink-soft);line-height:1.5;}
+  .empty .e2{font-size:12px;color:var(--muted);margin-top:6px;}
+
+  .footnote{font-size:11.5px;color:var(--muted);text-align:center;line-height:1.5;margin:18px 0 10px;}
+  .foot{flex-shrink:0;padding:10px 22px 22px;display:flex;flex-direction:column;gap:9px;}
+  .btn{width:100%;padding:15px;border-radius:14px;border:none;font-size:15.5px;font-weight:600;cursor:pointer;background:var(--navy);color:#fff;font-family:inherit;}
+  .btn.ghost{background:transparent;color:var(--ink-soft);border:1px solid var(--border);}
+
+  .nbhead{display:flex;align-items:center;gap:10px;padding:2px 22px 10px;flex-shrink:0;}
+  .nbhead .back{font-size:24px;color:var(--navy);cursor:pointer;line-height:1;}
+  .nbhead h2{font-size:16.5px;font-weight:600;}
+  .nbhead .sub{font-size:12px;color:var(--muted);margin-top:1px;}
+  .hrow{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px;margin-bottom:9px;cursor:pointer;}
+  .hrow:hover{border-color:var(--muted);}
+  .hrow .h1{font-size:15px;font-weight:600;}
+  .hrow .h2{font-size:12px;color:var(--muted);margin-top:3px;}
+  .hrow .h3{display:flex;gap:7px;margin-top:9px;}
+  .tag{font-size:11px;border-radius:20px;padding:3px 9px;background:var(--green-tint);color:var(--green-ink);border:1px solid var(--green);}
+  .tag.grey{background:var(--cream);color:var(--muted);border-color:var(--border);}
+</style>
+</head>
+<body>
+<noscript>
+  <div style="padding:24px;font-family:system-ui;max-width:28rem;margin:40px auto;line-height:1.5">
+    JavaScript is off in this viewer, so the prototype can’t run. Open this file in <b>Safari</b> (Share → Open in Safari), not the Files/Quick Look preview.
+  </div>
+</noscript>
+
+<button type="button" class="labfab" id="labFab" onclick="toggleLab()" aria-label="Open lab controls" title="Lab controls">⚙</button>
+<div class="labscrim" id="labScrim" onclick="toggleLab()"></div>
+<aside class="lab" id="lab" aria-hidden="true">
+  <div class="labhead">
+    <span class="brand">Safa · lab</span>
+    <span class="note">v17</span>
+    <button type="button" class="x" onclick="toggleLab()" aria-label="Close">✕</button>
+  </div>
+  <div class="labbody">
+    <div class="labtip">Hidden during user testing. Defaults are the recommended path (E · unlock then tap). Restart resets the session.</div>
+    <div class="row">
+      <button id="vE" class="on" onclick="setVariant('E')">E · Unlock then tap ★</button>
+      <button id="vD" onclick="setVariant('D')">D · EN first</button>
+      <button id="vC" onclick="setVariant('C')">C · Always on</button>
+      <button id="vB" onclick="setVariant('B')">B · Words only</button>
+      <button id="vA" onclick="setVariant('A')">A · Sentence only</button>
+    </div>
+    <div class="row">
+      <span class="lb">Unlock</span>
+      <button id="gBtn" class="on" onclick="setGate('button')">Button ★</button>
+      <button id="gTap" onclick="setGate('firsttap')">First word tap</button>
+      <span class="lb in">English</span>
+      <button id="rNone" class="on" onclick="setReveal('none')">Off ★</button>
+      <button id="rCard" onclick="setReveal('card')">EN chip → card</button>
+    </div>
+    <div class="row">
+      <span class="lb">Legacy</span>
+      <button id="gSent" class="on" onclick="setGran('sent')">D: per sentence</button>
+      <button id="gTurn" onclick="setGran('turn')">D: whole turn</button>
+      <span class="lb in">Lookup</span>
+      <button id="dBun" class="on" onclick="setDmode('bundle')">Rides on unlock ★</button>
+      <button id="dWarm" onclick="setDmode('warm')">Warm on first tap</button>
+      <button id="dJit" onclick="setDmode('jit')">Just-in-time</button>
+    </div>
+    <div class="row">
+      <span class="lb">Maya</span>
+      <button id="aTalk" onclick="setAudio('talk')">Keeps talking</button>
+      <button id="aHold" class="on" onclick="setAudio('hold')">Finishes, then holds ★</button>
+      <button id="aPause" onclick="setAudio('pause')">Pauses instantly</button>
+      <span class="lb in">Network</span>
+      <button id="nOk" class="on" onclick="setNet('ok')">~1.8s Groq</button>
+      <button id="nSlow" class="warn" onclick="setNet('slow')">Slow 3.2s</button>
+      <button id="nFail" class="warn" onclick="setNet('fail')">Fail</button>
+    </div>
+    <div class="row">
+      <span class="lb">Save cue</span>
+      <button id="sCnt" class="on" onclick="setFx('counter')">Counter bump ★</button>
+      <button id="sToa" onclick="setFx('toast')">Toast</button>
+      <button id="sNone" onclick="setFx('none')">Silent</button>
+      <span class="lb in">Review</span>
+      <button id="rX" class="on" onclick="setRemove('x')">Card × + undo ★</button>
+      <button id="rCk" onclick="setRemove('check')">Checkboxes</button>
+      <button id="rPrep" onclick="togglePrep()">“Preparing” state</button>
+      <button id="oRaw" onclick="toggleRaw()">Raw [tags]</button>
+      <button style="margin-left:auto;" onclick="reset();toggleLab()">↻ Restart</button>
+    </div>
+  </div>
+</aside>
+
+<div class="stage">
+<div class="phone">
+  <div class="notch"></div>
+
+  <!-- ============ SESSION ============ -->
+  <div class="screen active" data-s="session">
+    <div class="statusbar"></div>
+    <div class="head">
+      <span class="back" onclick="reset()">‹</span>
+      <div class="avatar">מ</div>
+      <div><div class="nm">Maya</div><div class="stt" id="timer">0:00</div></div>
+      <div class="right"><div class="nbpill" id="nbPill" onclick="endSession()"><span>✦</span><span id="nbCount">0</span></div></div>
+    </div>
+
+    <div class="sess centered" id="sess">
+      <div class="orbwrap">
+        <div class="orb speaking" id="orb">מ</div>
+        <div class="phase" id="phase">Maya is speaking</div>
+      </div>
+      <button class="txtToggle" id="txtToggle" onclick="toggleText()">Show text</button>
+      <div class="paneWrap" id="paneWrap"><div class="pane" id="pane"></div></div>
+    </div>
+
+    <div class="dock">
+      <button class="mic" onclick="nextTurn()">🎙️</button>
+      <div class="miclb">Tap to answer Maya</div>
+      <div class="endlink" onclick="endSession()">End session</div>
+    </div>
+
+    <div class="scrim" id="scrim" onclick="closeSheet()"></div>
+    <div class="sheet" id="sheet">
+      <div class="grab"></div>
+      <span class="sh-x" onclick="closeSheet()">✕</span>
+      <div id="sheetBody"></div>
+    </div>
+    <div class="toast" id="toast"><span id="toastMsg">Added</span><span class="u" onclick="undoLast()">Undo</span></div>
+  </div>
+
+  <!-- ============ RECAP ============ -->
+  <div class="screen" data-s="recap">
+    <div class="statusbar"></div>
+    <div class="body">
+      <div class="rhead">
+        <div class="rkick">Session complete</div>
+        <h1>Nice work</h1>
+        <p id="recapSub">Here’s what you pulled out of this one.</p>
+      </div>
+      <div class="metrics">
+        <div class="metric"><div class="n" id="mTime">8m</div><div class="l">talking</div></div>
+        <div class="metric"><div class="n" id="mTurns">11</div><div class="l">your turns</div></div>
+        <div class="metric"><div class="n" id="mWords">0</div><div class="l">words kept</div></div>
+      </div>
+      <div id="recapBody"></div>
+      <div class="footnote" id="recapFoot"></div>
+    </div>
+    <div class="foot">
+      <button class="btn" onclick="openNotebook('recap')">Open notebook</button>
+      <button class="btn ghost" onclick="reset()">Done</button>
+    </div>
+  </div>
+
+  <!-- ============ NOTEBOOK ============ -->
+  <div class="screen" data-s="notebook">
+    <div class="statusbar"></div>
+    <div class="nbhead">
+      <span class="back" id="nbBack">‹</span>
+      <div><h2>Family traditions</h2><div class="sub">Today, 6:42 pm · 8m 12s</div></div>
+    </div>
+    <div class="body" id="nbBody"></div>
+    <div class="foot"><button class="btn ghost" onclick="go('history')">All sessions</button></div>
+  </div>
+
+  <!-- ============ HISTORY ============ -->
+  <div class="screen" data-s="history">
+    <div class="statusbar"></div>
+    <div class="nbhead">
+      <span class="back" onclick="go('notebook')">‹</span>
+      <div><h2>Your notebooks</h2><div class="sub">One per conversation</div></div>
+    </div>
+    <div class="body">
+      <div style="height:6px;"></div>
+      <div class="hrow" onclick="openNotebook('history')">
+        <div class="h1">Family traditions</div>
+        <div class="h2">Today, 6:42 pm · 8m 12s</div>
+        <div class="h3"><span class="tag" id="hTag">0 words</span><span class="tag grey" id="hReady">ready</span></div>
+      </div>
+      <div class="hrow">
+        <div class="h1">Job interview follow-up</div>
+        <div class="h2">Sunday, 9:10 am · 6m 40s</div>
+        <div class="h3"><span class="tag">3 words</span><span class="tag grey">ready</span></div>
+      </div>
+      <div class="hrow">
+        <div class="h1">Ordering at a café</div>
+        <div class="h2">Friday, 8:02 am · 4m 05s</div>
+        <div class="h3"><span class="tag grey">no words</span><span class="tag grey">ready</span></div>
+      </div>
+      <div class="footnote">Notebooks sit under the conversation that made them, so a word never loses the moment it came from.</div>
+    </div>
+    <div class="foot"><button class="btn" onclick="reset()">New conversation</button></div>
+  </div>
+
+</div>
+<div class="caption" id="caption"></div>
+</div>
+
+<script>
+/* ============================================================
+   CONTENT — he tokens include g = short English gloss from the
+   Groq batch (openai/gpt-oss-20b shape). Phrase grouping uses r.
+   ============================================================ */
+const TURNS=[
+ {id:'t1',
+  raw:'[encouraging] מצוין, אני מאוד שמח לשמוע שאתה רוצה לתרגל עברית! העברית שלך נשמעת טוב עד עכשיו, אז בוא נצלול ישר לנושא מעניין. ספר לי, מה דעתך על החשיבות של שמירה על מסורות משפחתיות בישראל המודרנית, והאם יש מנהג מסוים שאתה מרגיש שהוא הולך ונעלם?',
+  sents:[
+   {id:'s1a',
+    he:[
+      {t:'מצוין',p:',',g:'excellent'},
+      {t:'אני',g:'I am'},
+      {t:'מאוד',g:'very glad',r:'מאוד שמח'},
+      {t:'שמח',g:'very glad',r:'מאוד שמח'},
+      {t:'לשמוע',g:'to hear'},
+      {t:'שאתה',g:'that you'},
+      {t:'רוצה',g:'want to'},
+      {t:'לתרגל',g:'practice'},
+      {t:'עברית',p:'!',g:'Hebrew'}
+    ],
+    en:['Excellent,','I’m','very','glad','to','hear','you','want','to','practise','Hebrew!'],
+    al:{0:[0],1:[1],2:[2],3:[3],4:[4,5],5:[6],6:[7],7:[8,9],8:[10]}},
+   {id:'s1b',
+    he:[
+      {t:'העברית',g:'your Hebrew',r:'העברית שלך'},
+      {t:'שלך',g:'your Hebrew',r:'העברית שלך'},
+      {t:'נשמעת',g:'sounds good',r:'נשמעת טוב'},
+      {t:'טוב',g:'sounds good',r:'נשמעת טוב'},
+      {t:'עד',g:'so far',r:'עד עכשיו'},
+      {t:'עכשיו',p:',',g:'so far',r:'עד עכשיו'},
+      {t:'אז',g:'so'},
+      {t:'בוא',g:"let's dive",r:'בוא נצלול'},
+      {t:'נצלול',g:"let's dive",r:'בוא נצלול'},
+      {t:'ישר',g:'straight into'},
+      {t:'לנושא',g:'the topic'},
+      {t:'מעניין',p:'.',g:'interesting'}
+    ],
+    en:['Your','Hebrew','sounds','good','so','far,','so','let’s','dive','straight','into','an','interesting','topic.'],
+    al:{0:[1],1:[0],2:[2],3:[3],4:[4,5],5:[4,5],6:[6],7:[7],8:[8],9:[9],10:[10,11,13],11:[12]}},
+   {id:'s1c',
+    he:[
+      {t:'ספר',g:'tell'},
+      {t:'לי',p:',',g:'me'},
+      {t:'מה',g:'what do you think',r:'מה דעתך'},
+      {t:'דעתך',g:'your opinion',r:'מה דעתך'},
+      {t:'על',g:'about'},
+      {t:'החשיבות',g:'the importance'},
+      {t:'של',g:'of'},
+      {t:'שמירה',g:'preserving',r:'שמירה על'},
+      {t:'על',g:'preserving',r:'שמירה על'},
+      {t:'מסורות',g:'traditions'},
+      {t:'משפחתיות',g:'family'},
+      {t:'בישראל',g:'in modern Israel',r:'בישראל המודרנית'},
+      {t:'המודרנית',p:',',g:'in modern Israel',r:'בישראל המודרנית'},
+      {t:'והאם',g:'and whether'},
+      {t:'יש',g:'there is'},
+      {t:'מנהג',g:'a custom'},
+      {t:'מסוים',g:'particular'},
+      {t:'שאתה',g:'that you'},
+      {t:'מרגיש',g:'feel'},
+      {t:'שהוא',g:'that it'},
+      {t:'הולך',g:'is disappearing',r:'הולך ונעלם'},
+      {t:'ונעלם',p:'?',g:'is disappearing',r:'הולך ונעלם'}
+    ],
+    en:['Tell','me,','what','do','you','think','about','the','importance','of','preserving','family','traditions','in','modern','Israel,','and','is','there','a','particular','custom','you','feel','is','disappearing?'],
+    al:{0:[0],1:[1],2:[2,3,4,5],3:[2,3,4,5],4:[6],5:[7,8],6:[9],7:[10],8:[10],9:[12],10:[11],11:[13,15],12:[14],13:[16,17,18],14:[17,18],15:[21],16:[19,20],17:[22],18:[23],19:[22],20:[24,25],21:[24,25]}}
+  ]},
+ {id:'t2',
+  raw:'[curious] מעניין. ומה עם ליל הסדר, זה עדיין מפגש גדול אצלכם?',
+  sents:[
+   {id:'s2a',
+    he:[
+      {t:'מעניין',p:'.',g:'interesting'},
+      {t:'ומה',g:'and what about',r:'ומה עם'},
+      {t:'עם',g:'and what about',r:'ומה עם'},
+      {t:'ליל',g:'Seder night',r:'ליל הסדר'},
+      {t:'הסדר',p:',',g:'Seder night',r:'ליל הסדר'},
+      {t:'זה',g:'is that'},
+      {t:'עדיין',g:'still'},
+      {t:'מפגש',g:'a gathering'},
+      {t:'גדול',g:'big'},
+      {t:'אצלכם',p:'?',g:'in your family'}
+    ],
+    en:['Interesting.','And','what','about','Seder','night,','is','that','still','a','big','gathering','in','your','family?'],
+    al:{0:[0],1:[1,2],2:[3],3:[5],4:[4],5:[7],6:[8],7:[11],8:[10],9:[12,13,14]}}
+  ]},
+ {id:'t3',
+  raw:'[thoughtful] אז מה לדעתך גורם למנהגים כאלה להיעלם?',
+  sents:[
+   {id:'s3a',
+    he:[
+      {t:'אז',g:'so'},
+      {t:'מה',g:'what'},
+      {t:'לדעתך',g:'do you think'},
+      {t:'גורם',g:'makes'},
+      {t:'למנהגים',g:'customs'},
+      {t:'כאלה',g:'like these'},
+      {t:'להיעלם',p:'?',g:'disappear'}
+    ],
+    en:['So','what','do','you','think','makes','customs','like','these','disappear?'],
+    al:{0:[0],1:[1],2:[2,3,4],3:[5],4:[6],5:[7,8],6:[9]}}
+  ]},
+ {id:'t4',
+  raw:'[warm] זה באמת מרגש לשמוע. יש לך זיכרון מסוים מהילדות?',
+  sents:[
+   {id:'s4a',
+    he:[
+      {t:'זה',g:"that's"},
+      {t:'באמת',g:'really'},
+      {t:'מרגש',g:'moving'},
+      {t:'לשמוע',p:'.',g:'to hear'}
+    ],
+    en:['That’s','really','moving','to','hear.'],
+    al:{0:[0],1:[1],2:[2],3:[3,4]}},
+   {id:'s4b',
+    he:[
+      {t:'יש',g:'do you have',r:'יש לך'},
+      {t:'לך',g:'do you have',r:'יש לך'},
+      {t:'זיכרון',g:'a memory'},
+      {t:'מסוים',g:'particular'},
+      {t:'מהילדות',p:'?',g:'from childhood'}
+    ],
+    en:['Do','you','have','a','particular','memory','from','childhood?'],
+    al:{0:[0,2],1:[1],2:[5],3:[4],4:[6,7]}}
+  ]},
+ {id:'t5',
+  raw:'[encouraging] יפה. איך היית מסביר את זה לחבר?',
+  sents:[
+   {id:'s5a',he:[{t:'יפה',p:'.',g:'nice'}],en:['Nice.'],al:{0:[0]}},
+   {id:'s5b',
+    he:[
+      {t:'איך',g:'how'},
+      {t:'היית',g:'would you explain',r:'היית מסביר'},
+      {t:'מסביר',g:'would you explain',r:'היית מסביר'},
+      {t:'את',g:'—'},
+      {t:'זה',g:'that'},
+      {t:'לחבר',p:'?',g:'to a friend'}
+    ],
+    en:['How','would','you','explain','that','to','a','friend?'],
+    al:{0:[0],1:[1,2],2:[3],3:[],4:[4],5:[5,6,7]}}
+  ]}
+];
+
+/* Richer notebook notes — live sheet uses the short Groq gloss (g). */
+const DEF={
+ 'מצוין':{s:'excellent',c:'The standard enthusiastic reaction. Works alone as a whole response.'},
+ 'אני':{s:'I',c:'The subject pronoun. Hebrew drops it in the past tense but keeps it in the present, as here.'},
+ 'מאוד':{s:'very',c:'Intensifier. It normally follows the adjective, but before שמח it reads as warmer.'},
+ 'שמח':{s:'glad, happy',c:'Masculine adjective. Maya uses the masculine form because she is addressing you.'},
+ 'לשמוע':{s:'to hear',c:'Infinitive. שמח לשמוע maps exactly onto English “glad to hear”.'},
+ 'שאתה':{s:'that you',c:'ש־ (“that”) fused onto אתה (“you”, masculine). Hebrew glues these together.'},
+ 'רוצה':{s:'want',c:'Present tense, masculine singular. Same form for “wants”.'},
+ 'לתרגל':{s:'to practise',c:'From תרגיל (“exercise”). This is drilling a skill — not “practise” as in a profession.'},
+ 'עברית':{s:'Hebrew',c:'The language. Hebrew has no capital letters, so it looks the same as any noun.'},
+ 'העברית':{s:'the Hebrew',c:'ה־ + עברית. Hebrew marks “the” even where English drops it: העברית שלך = “your Hebrew”.'},
+ 'שלך':{s:'your',c:'Possessive, masculine “your”. It follows the noun rather than preceding it.'},
+ 'נשמעת':{s:'sounds',c:'Feminine present tense — it agrees with עברית, which is a feminine noun.'},
+ 'טוב':{s:'good',c:'Doing adverb duty here: “sounds good”, not “a good thing”.'},
+ 'עד':{s:'so far',c:'Pairs with עכשיו to make עד עכשיו — “so far”.',r:'עד עכשיו'},
+ 'עכשיו':{s:'so far',c:'עד עכשיו is a fixed pair meaning “so far / up to now”.',r:'עד עכשיו'},
+ 'אז':{s:'so',c:'Conversational “so” — it moves things along, it doesn’t mean “therefore”.'},
+ 'בוא':{s:'let’s dive in',c:'Literally “come” (masculine imperative). Used exactly like English “let’s”.',r:'בוא נצלול'},
+ 'נצלול':{s:'let’s dive in',c:'Future first-person plural of לצלול. בוא נצלול = “let’s dive in”.',r:'בוא נצלול'},
+ 'ישר':{s:'straight, directly',c:'Here: straight in, with no preamble.'},
+ 'לנושא':{s:'into the topic',c:'ל־ (“to”) + נושא (“topic, subject”).'},
+ 'מעניין':{s:'interesting',c:'Masculine adjective agreeing with נושא. On its own it also works as “huh, interesting”.'},
+ 'ספר':{s:'tell',c:'Command form of לספר. Here it’s “tell me” — not the noun ספר, “book”.'},
+ 'לי':{s:'to me',c:'ל־ (“to”) plus “me”. Hebrew hangs it off the verb: ספר לי = “tell me”.'},
+ 'מה':{s:'what',c:'Plain question word.'},
+ 'דעתך':{s:'what do you think?',c:'דעה (“opinion”) with “your” fused on. Learn מה דעתך as one chunk.',r:'מה דעתך'},
+ 'על':{s:'about, on',c:'Here it means “about”: דעתך על X = “your opinion about X”.'},
+ 'החשיבות':{s:'the importance',c:'From חשוב (“important”). The ־ות ending turns adjectives into abstract nouns.'},
+ 'של':{s:'of',c:'The possessive linker — “the importance of…”.'},
+ 'שמירה':{s:'preserving, keeping (of)',c:'Noun from לשמור (“to guard, to keep”). With על it means preserving something.',r:'שמירה על'},
+ 'מסורות':{s:'traditions',c:'Plural of מסורת. Feminine, despite what the ־ות ending might suggest to a beginner.'},
+ 'משפחתיות':{s:'family, familial',c:'Adjective from משפחה (“family”), feminine plural to agree with מסורות.'},
+ 'בישראל':{s:'in Israel',c:'ב־ (“in”) + ישראל. Country names take no “the”.'},
+ 'המודרנית':{s:'the modern',c:'Feminine, agreeing with ישראל. “Modern Israel” as a period, not a place.'},
+ 'והאם':{s:'and is there…, and whether',c:'ו + האם, the formal yes/no question opener.'},
+ 'יש':{s:'there is, there are',c:'Hebrew’s all-purpose existential. With לך it also does the work of “have”.'},
+ 'מנהג':{s:'custom, practice',c:'A specific customary practice — narrower than מסורת (“tradition”).'},
+ 'מסוים':{s:'a certain, a particular',c:'“One in particular, unspecified.” It follows the noun: מנהג מסוים.'},
+ 'מרגיש':{s:'feel',c:'Present, masculine. שאתה מרגיש = “that you feel”.'},
+ 'שהוא':{s:'that it',c:'ש (“that”) + הוא (“he / it”) — pointing back at מנהג.'},
+ 'הולך':{s:'is gradually disappearing',c:'Part of הולך ונעלם. הולך ו־ + verb means something is happening progressively.',r:'הולך ונעלם'},
+ 'ונעלם':{s:'is gradually disappearing',c:'הולך ונעלם = “is gradually disappearing”.',r:'הולך ונעלם'},
+ 'ומה':{s:'and what',c:'ו־ (“and”) glued onto מה. Opening a follow-up question this way is very common.'},
+ 'עם':{s:'and what about…?',c:'ומה עם is the everyday “and what about…?”',r:'ומה עם'},
+ 'ליל':{s:'Seder night',c:'The construct form of לילה. Only appears attached to another noun: ליל הסדר.',r:'ליל הסדר'},
+ 'הסדר':{s:'Seder night',c:'ליל הסדר is Passover Seder night.',r:'ליל הסדר'},
+ 'זה':{s:'it, this, that',c:'Stands in for the whole thing just mentioned, like English “that”.'},
+ 'עדיין':{s:'still',c:'“Still, as before.” Placed before the thing it qualifies.'},
+ 'מפגש':{s:'gathering, get-together',c:'From לפגוש (“to meet”). Warmer than “meeting” — a social gathering.'},
+ 'גדול':{s:'big',c:'Masculine adjective agreeing with מפגש.'},
+ 'אצלכם':{s:'at your place, in your family',c:'אצל = “at someone’s”. The ־כם ending is plural “your”.'},
+ 'לדעתך':{s:'in your opinion',c:'ל + דעה + “your”. Slots into a sentence the way English uses “do you think”.'},
+ 'גורם':{s:'causes, makes',c:'Present tense of לגרום. Takes ל־ before what it acts on.'},
+ 'למנהגים':{s:'to customs',c:'ל־ + מנהגים, the plural of מנהג. The ל is required by גורם.'},
+ 'כאלה':{s:'like these, such',c:'Plural “such / like these”. Follows the noun: מנהגים כאלה.'},
+ 'להיעלם':{s:'to disappear',c:'Infinitive, reflexive form — “to vanish of its own accord”.'},
+ 'באמת':{s:'really, truly',c:'Literally “in truth”. Used constantly for emphasis in speech.'},
+ 'מרגש':{s:'moving, touching',c:'From רגש (“emotion”). Describes the thing that moves you.'},
+ 'לך':{s:'you have',c:'יש לך is how Hebrew says “you have”.',r:'יש לך'},
+ 'זיכרון':{s:'memory',c:'A single remembered thing. Also the word for computer memory.'},
+ 'מהילדות':{s:'from childhood',c:'מ־ (“from”) + ה + ילדות (“childhood”). Three pieces in one word.'},
+ 'יפה':{s:'nice, lovely',c:'Literally “beautiful”, but as a one-word reaction it just means “nice”.'},
+ 'איך':{s:'how',c:'Plain question word.'},
+ 'היית':{s:'how would you explain',c:'With מסביר it forms the conditional.',r:'היית מסביר'},
+ 'מסביר':{s:'how would you explain',c:'Present, masculine. Paired with היית it becomes “would explain”.',r:'היית מסביר'},
+ 'את':{s:'— no English equivalent',c:'A grammatical marker with no meaning of its own. It flags a definite direct object.'},
+ 'לחבר':{s:'to a friend',c:'ל־ (“to”) + חבר. Also means “boyfriend” in other contexts — here, a friend.'}
+};
+const DEFO={
+ 's1c|2':{s:'what do you think?',c:'Part of מה דעתך, the standard way to ask “what do you think?”',r:'מה דעתך'},
+ 's1c|8':{s:'preserving, keeping (of)',c:'This second על belongs to שמירה על, a fixed pair meaning “preservation of”.',r:'שמירה על'}
+};
+
+const SUMMARY='You opened by asking to practise, and Maya took you into family traditions in modern Israel — which customs matter, which are fading, and a childhood memory of Seder night. You held a long abstract turn without switching to English, which is new.';
+
+/* ============================================================
+   STATE
+   ============================================================ */
+const S={
+  variant:'E', gate:'button', revealMode:'none',
+  gran:'sent', dmode:'bundle', depth:'short', audio:'hold', fx:'counter', net:'ok',
+  removeUI:'x', prep:false, raw:false,
+  screen:'session', idx:0, showText:false,
+  unlock:'idle',          // idle | loading | ready | fail  (Variant E turn-level)
+  tr:{},                  // sentenceId -> loading|done|fail  (Variant D legacy)
+  enShow:{},              // sentenceId -> true once English revealed
+  gloss:{},               // sentenceId -> gloss layer ready
+  pinnedTurn:null, moved:false,
+  saved:[], removed:[], seen:{}, expanded:{},
+  openKey:null, lastSaved:null, elapsed:0,
+  reqSeq:0, holdTimer:null, timer:null,
+  pendingTap:null         // first-tap unlock: {sn,i} to open after unlock
+};
+const $=id=>document.getElementById(id);
+const turn=()=>TURNS[S.idx];
+const isE=()=>S.variant==='E';
+const wordsOn=()=>S.variant!=='A';
+const transOn=()=>S.variant!=='B';
+const perSent=()=>S.gran==='sent';
+const turnUnlocked=()=>isE()?S.unlock==='ready':false;
+const anyTranslated=()=>Object.values(S.tr).some(v=>v==='done');
+function hintedFor(sid){
+  if(!wordsOn())return false;
+  if(isE())return S.unlock==='ready';
+  if(S.variant==='B'||S.variant==='C')return true;
+  if(S.variant!=='D')return false;
+  return perSent()?S.tr[sid]==='done':anyTranslated();
+}
+function tappableFor(sid){
+  if(!wordsOn())return false;
+  if(isE()){
+    // Button gate: only after unlock. First-tap: always tappable (tap starts unlock).
+    return S.gate==='firsttap' || S.unlock==='ready';
+  }
+  return true; // D/B/C: capability always on; hint gated
+}
+const netMs=()=>S.net==='slow'?3200:S.net==='fail'?900:1800;
+const defFor=(sid,i,t)=>DEFO[sid+'|'+i]||DEF[t]||{s:'—',c:'No entry in this prototype.'};
+function glossFor(sn,i){
+  const w=sn.he[i];
+  const d=defFor(sn.id,i,w.t);
+  return {s:w.g||d.s, c:d.c, r:w.r||d.r};
+}
+
+/* ============================================================
+   LAB PANEL
+   ============================================================ */
+function toggleLab(){
+  const open=$('lab').classList.toggle('open');
+  $('labScrim').classList.toggle('show',open);
+  $('lab').setAttribute('aria-hidden',open?'false':'true');
+  document.body.classList.toggle('lab-open',open);
+}
+// Open lab with ?lab=1 for facilitators
+if(/[?&]lab=1\b/.test(location.search))setTimeout(toggleLab,0);
+
+/* ============================================================
+   TOOLBAR
+   ============================================================ */
+function setVariant(v){S.variant=v;['A','B','C','D','E'].forEach(k=>$('v'+k).classList.toggle('on',k===v));reset();}
+function setGate(g){S.gate=g;$('gBtn').classList.toggle('on',g==='button');$('gTap').classList.toggle('on',g==='firsttap');reset();}
+function setReveal(r){S.revealMode=r;$('rNone').classList.toggle('on',r==='none');$('rCard').classList.toggle('on',r==='card');renderPane();caption();}
+function setGran(g){S.gran=g;$('gSent').classList.toggle('on',g==='sent');$('gTurn').classList.toggle('on',g==='turn');reset();}
+function setDmode(m){S.dmode=m;$('dBun').classList.toggle('on',m==='bundle');$('dWarm').classList.toggle('on',m==='warm');$('dJit').classList.toggle('on',m==='jit');reset();}
+function toggleRaw(){S.raw=!S.raw;$('oRaw').classList.toggle('on',S.raw);renderPane();caption();}
+function setAudio(a){S.audio=a;$('aTalk').classList.toggle('on',a==='talk');$('aHold').classList.toggle('on',a==='hold');$('aPause').classList.toggle('on',a==='pause');reset();}
+function setFx(f){S.fx=f;$('sCnt').classList.toggle('on',f==='counter');$('sToa').classList.toggle('on',f==='toast');$('sNone').classList.toggle('on',f==='none');reset();}
+function setNet(n){S.net=n;$('nOk').classList.toggle('on',n==='ok');$('nSlow').classList.toggle('on',n==='slow');$('nFail').classList.toggle('on',n==='fail');caption();}
+function setRemove(r){S.removeUI=r;$('rX').classList.toggle('on',r==='x');$('rCk').classList.toggle('on',r==='check');rerender();caption();}
+function togglePrep(){S.prep=!S.prep;$('rPrep').classList.toggle('on',S.prep);rerender();caption();}
+function rerender(){if(S.screen==='notebook')renderNotebook();if(S.screen==='recap')renderRecap();}
+function applyOrb(){$('sess').classList.toggle('shrinkOrb',S.showText);}
+
+const VCAP={
+ A:'<b>A · Sentence only.</b> Translation, no tapping — so nothing ever reaches the notebook.',
+ B:'<b>B · Words only.</b> Every word underlined, no translation. On a long turn you’re guessing which word carried the meaning.',
+ C:'<b>C · Always on.</b> Maximum chrome baseline. Everything reachable, screen louder.',
+ D:'<b>D · EN first.</b> Older recommendation: translate a sentence, see English, then tap words. Better targeting of lookups — but dumps English before the learner struggles.',
+ E:'<b>E · Unlock then tap (recommended).</b> Show text → read Hebrew first → unlock below → tap words. Full English is off by default; optional EN chip opens a card instead of dumping inline text.'
+};
+const GATECAP={
+ button:'<b>Button unlock.</b> Sits under the Hebrew so the first job after Show text is reading, not clicking. “Help me understand” is quiet on purpose.',
+ firsttap:'<b>First-tap unlock.</b> No dedicated button. Tapping any word starts the same turn-level Groq call, then opens that word.'
+};
+const REVCAP={
+ none:'<b>English off.</b> Sentence translations stay in the cache but aren’t offered in the live UI. Word glosses are enough for launch.',
+ card:'<b>EN chip → card.</b> Quiet EN on each sentence after unlock. Tapping opens the English in a sheet — not inline — so the Hebrew pane stays calm.'
+};
+const GCAP={
+ sent:'<b>D: Per sentence.</b> Each sentence carries its own EN chip.',
+ turn:'<b>D: Whole turn.</b> One button dumps all English at once.'
+};
+const DCAP={
+ bundle:'<b>Glosses ride on unlock.</b> One Groq call returns sentence EN + per-token glosses. After unlock, taps are free.',
+ warm:'<b>Warm on first tap.</b> (Legacy) First tap pays; later taps in the sentence are free.',
+ jit:'<b>Just-in-time.</b> (Legacy) Every tap is its own round trip — feel the spinners.'
+};
+const ACAP={
+ talk:'Maya keeps talking through your lookup — watch for the “Maya moved on ↓” chip.',
+ hold:'Maya finishes the sentence she was on, then waits. No mid-word cut.',
+ pause:'Maya stops the instant you tap. Easiest to read, most interruption-like.'
+};
+function caption(){
+  let x='';
+  if(S.net==='fail')x=' <b>Network failing</b> — nothing is written to the notebook.';
+  else if(S.net==='slow')x=' <b>Slow path ~3.2s</b> — closer to app → Railway → Groq p95. Don’t pad beyond real latency.';
+  else x=' <b>~1.8s</b> playground-shaped Groq round trip (before Railway).';
+
+  if(isE()){
+    $('caption').innerHTML=VCAP.E+'<br><br>'+GATECAP[S.gate]+'<br><br>'+REVCAP[S.revealMode]+' '+ACAP[S.audio]+x;
+  }else{
+    $('caption').innerHTML=VCAP[S.variant]+'<br><br>'+DCAP[S.dmode]+'<br><br>'+GCAP[S.gran]+' '+ACAP[S.audio]+x;
+  }
+}
+
+/* ============================================================
+   SESSION
+   ============================================================ */
+function go(s){S.screen=s;document.querySelectorAll('.screen').forEach(e=>e.classList.remove('active'));document.querySelector('[data-s="'+s+'"]').classList.add('active');}
+
+function reset(){
+  S.idx=0;S.showText=false;S.unlock='idle';S.tr={};S.enShow={};S.gloss={};S.pinnedTurn=null;S.moved=false;
+  S.saved=[];S.removed=[];S.seen={};S.expanded={};S.openKey=null;S.elapsed=0;S.reqSeq++;S.pendingTap=null;
+  clearTimeout(S.holdTimer);clearInterval(S.timer);
+  S.timer=setInterval(()=>{S.elapsed++;$('timer').textContent=fmt(S.elapsed);},1000);
+  closeSheet(true);hideToast();
+  $('paneWrap').classList.remove('show');
+  $('sess').classList.add('centered');
+  $('txtToggle').classList.remove('on');$('txtToggle').textContent='Show text';
+  $('nbPill').classList.remove('show');$('nbCount').textContent='0';
+  applyOrb();setPhase('speaking');renderPane();go('session');caption();
+}
+const fmt=s=>Math.floor(s/60)+':'+(s%60<10?'0':'')+(s%60);
+
+function setPhase(p){
+  $('orb').classList.toggle('speaking',p==='speaking');
+  $('orb').classList.toggle('held',p==='held');
+  $('phase').classList.toggle('held',p==='held');
+  $('phase').textContent=p==='speaking'?'Maya is speaking':'Maya is waiting for you';
+}
+
+function toggleText(){
+  S.showText=!S.showText;
+  $('txtToggle').classList.toggle('on',S.showText);
+  $('txtToggle').textContent=S.showText?'Hide text':'Show text';
+  $('paneWrap').classList.toggle('show',S.showText);
+  $('sess').classList.toggle('centered',!S.showText);
+  applyOrb();
+  if(!S.showText){closeSheet();clearTurnHelp();}
+  renderPane();
+}
+
+function nextTurn(){
+  clearTimeout(S.holdTimer);
+  S.idx=(S.idx+1)%TURNS.length;
+  S.moved=false;S.pinnedTurn=null;S.pendingTap=null;
+  clearTurnHelp();closeSheet();setPhase('speaking');renderPane();
+  $('pane').scrollTop=0;
+}
+function clearTurnHelp(){
+  S.unlock='idle';S.tr={};S.enShow={};S.gloss={};S.reqSeq++;S.moved=false;S.pendingTap=null;
+}
+
+function scheduleAdvance(){
+  clearTimeout(S.holdTimer);
+  if(S.audio==='pause'){setPhase('held');return;}
+  if(S.audio==='hold'){setPhase('speaking');S.holdTimer=setTimeout(()=>setPhase('held'),1400);return;}
+  setPhase('speaking');
+  S.holdTimer=setTimeout(()=>{
+    if(S.pinnedTurn===null)return;
+    S.idx=(S.idx+1)%TURNS.length;S.moved=true;renderPane();
+  },2600);
+}
+function catchUp(){
+  closeSheet();clearTurnHelp();S.pinnedTurn=null;setPhase('speaking');renderPane();$('pane').scrollTop=0;
+}
+
+/* ---------- pane ---------- */
+function renderPane(){
+  const t=turn(),p=$('pane');
+  p.innerHTML='';
+  if(S.raw){
+    const r=document.createElement('div');r.className='rawtag show';
+    r.textContent='raw: '+t.raw.slice(0,46)+'…';
+    r.style.cssText+='display:block;text-align:center;margin:0 auto 10px;width:fit-content;';
+    p.appendChild(r);
+  }
+
+  // Hebrew first — unlock chrome comes after, so Show text means “read this”
+  t.sents.forEach(sn=>{
+    const bl=document.createElement('div');bl.className='sblock';
+    const canTap=tappableFor(sn.id);
+    const line=document.createElement('div');
+    line.className='heline'+(canTap?' tappable':'')+(hintedFor(sn.id)?' hinted':'')+(S.moved?' dim':'');
+    sn.he.forEach((w,i)=>{
+      const sp=document.createElement('span');
+      sp.className='tok';sp.textContent=w.t;
+      const key=sn.id+'|'+i;
+      if(S.seen[key])sp.classList.add('seen');
+      if(S.openKey===key)sp.classList.add('active');
+      if(canTap)sp.onclick=()=>tapWord(sn,i);
+      else if(isE()&&S.unlock==='idle')sp.onclick=()=>nudgeUnlock();
+      line.appendChild(sp);
+      if(w.p){const pp=document.createElement('span');pp.className='pt';pp.textContent=w.p;line.appendChild(pp);}
+      line.appendChild(document.createTextNode(' '));
+    });
+
+    // EN chip at end of the sentence line (button + bidi isolate so RTL doesn't eat clicks)
+    if(isE()&&S.unlock==='ready'&&S.revealMode==='card'&&!S.moved){
+      const c=document.createElement('button');
+      c.type='button';
+      c.className='enchip';
+      c.textContent='EN';
+      c.addEventListener('click',e=>{
+        e.preventDefault();
+        e.stopPropagation();
+        openEnCard(sn.id);
+      });
+      line.appendChild(c);
+    }
+    if(!isE()&&transOn()&&perSent()&&S.tr[sn.id]!=='done'){
+      const c=document.createElement('button');
+      c.type='button';
+      const st=S.tr[sn.id];
+      c.className='enchip'+(st==='loading'?' busy':'')+(st==='fail'?' err':'');
+      c.textContent=st==='loading'?'···':st==='fail'?'retry':'EN';
+      c.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();doTranslate(sn);});
+      line.appendChild(c);
+    }
+    bl.appendChild(line);
+
+    // Loading shim for D per-sentence
+    if(!isE()){
+      const sh=document.createElement('div');sh.className='shim'+(S.tr[sn.id]==='loading'?' show':'');bl.appendChild(sh);
+    }
+
+    // Inline English only for legacy D (E never dumps EN into the pane)
+    const showEn=!isE()&&S.tr[sn.id]==='done';
+    const en=document.createElement('div');en.className='enline'+(showEn?' show':'');en.id='en-'+sn.id;
+    if(showEn){
+      en.innerHTML=sn.en.map((w,i)=>'<span class="entok" data-e="'+i+'">'+w+'</span>').join(' ')
+        +(S.moved?'<span class="srcnote">↑ Maya has moved past this line</span>':'');
+    }
+    bl.appendChild(en);
+
+    p.appendChild(bl);
+  });
+
+  // Variant E: unlock / thinking / fail — below the Hebrew
+  if(isE()&&S.showText){
+    if(S.unlock==='loading'){
+      const th=document.createElement('div');th.className='think show';
+      th.innerHTML='<div class="thinkdots"><span></span><span></span><span></span></div><div class="thinktxt">Getting meanings…</div>';
+      p.appendChild(th);
+    }else if(S.unlock==='fail'){
+      const fl=document.createElement('div');fl.className='failline show';
+      fl.innerHTML='Couldn’t prepare meanings <button onclick="startUnlock()">Try again</button>';
+      p.appendChild(fl);
+    }else if(S.unlock==='idle'&&S.gate==='button'){
+      const u=document.createElement('div');u.className='unlock';
+      const b=document.createElement('button');b.className='unlockbtn';
+      b.textContent='Help me understand';
+      b.onclick=()=>startUnlock();
+      u.appendChild(b);p.appendChild(u);
+    }else if(S.unlock==='idle'&&S.gate==='firsttap'){
+      const h=document.createElement('div');h.className='microhint show';
+      h.textContent='tap a word you don’t know';
+      p.appendChild(h);
+    }else if(S.unlock==='ready'&&!S.moved){
+      const h=document.createElement('div');h.className='microhint show';
+      h.textContent=S.revealMode==='card'
+        ?'tap a word · or EN for the sentence'
+        :'tap a word for its meaning';
+      p.appendChild(h);
+    }
+  }
+
+  // D whole-turn button
+  if(!isE()&&transOn()&&!perSent()){
+    const allDone=t.sents.every(s=>S.tr[s.id]==='done');
+    const anyLoad=t.sents.some(s=>S.tr[s.id]==='loading');
+    const anyFail=t.sents.some(s=>S.tr[s.id]==='fail');
+    if(!allDone&&!anyLoad){
+      const b=document.createElement('button');b.className='tbtn';
+      b.textContent=anyFail?'Couldn’t translate — try again':'English';
+      b.onclick=()=>t.sents.forEach(s=>doTranslate(s));
+      p.appendChild(b);
+    }
+  }
+
+  if(S.variant==='D'&&anyTranslated()&&!S.moved){
+    const h=document.createElement('div');h.className='microhint show';
+    h.textContent='tap any Hebrew word to look it up';p.appendChild(h);
+  }
+
+  if(S.moved){
+    const c=document.createElement('div');c.className='movedchip show';
+    c.textContent='Maya moved on ↓';c.onclick=catchUp;p.appendChild(c);
+  }
+}
+
+function nudgeUnlock(){
+  // Soft cue when learner taps locked text in button mode
+  const u=document.querySelector('.unlockbtn');
+  if(u){u.animate([{transform:'scale(1)'},{transform:'scale(1.06)'},{transform:'scale(1)'}],{duration:320});}
+}
+
+/* ---------- unlock (Variant E) / translate (D) ---------- */
+function startUnlock(fromTap){
+  if(!isE()||S.unlock==='loading'||S.unlock==='ready')return;
+  const seq=++S.reqSeq,srcTurn=S.idx;
+  S.unlock='loading';S.pinnedTurn=srcTurn;
+  if(!fromTap)S.pendingTap=null;
+  renderPane();scheduleAdvance();
+  setTimeout(()=>{
+    if(seq!==S.reqSeq)return;
+    if(S.net==='fail'){
+      S.unlock='fail';S.pinnedTurn=null;S.pendingTap=null;renderPane();return;
+    }
+    S.unlock='ready';
+    // Gloss layer arrives with the same batch — no second request
+    turn().sents.forEach(sn=>{S.gloss[sn.id]=true;S.tr[sn.id]='done';});
+    renderPane();
+    if(S.pendingTap){
+      const {sid,i}=S.pendingTap;S.pendingTap=null;
+      for(const t of TURNS)for(const sn of t.sents)if(sn.id===sid){tapWord(sn,i);return;}
+    }
+  },netMs());
+}
+
+function doTranslate(sn){
+  // Legacy D path — shows English immediately
+  const seq=++S.reqSeq,srcTurn=S.idx;
+  S.tr[sn.id]='loading';S.pinnedTurn=srcTurn;
+  renderPane();scheduleAdvance();
+  setTimeout(()=>{
+    if(seq!==S.reqSeq&&S.tr[sn.id]!=='loading')return;
+    S.tr[sn.id]=S.net==='fail'?'fail':'done';
+    if(S.net==='fail')S.pinnedTurn=null;
+    else S.enShow[sn.id]=true;
+    renderPane();
+  },netMs());
+  if(S.dmode==='bundle'&&S.net!=='fail'){
+    setTimeout(()=>{S.gloss[sn.id]=true;},netMs()+400);
+  }
+}
+
+/* ---------- word lookup ---------- */
+function tapWord(sn,i){
+  // E + button gate + not unlocked: nudge
+  if(isE()&&S.unlock==='idle'){
+    if(S.gate==='firsttap'){
+      S.pendingTap={sid:sn.id,i};
+      startUnlock(true);
+      return;
+    }
+    nudgeUnlock();
+    return;
+  }
+  if(isE()&&S.unlock==='loading')return;
+  if(isE()&&S.unlock==='fail'){startUnlock();return;}
+
+  const w=sn.he[i];
+  const g=glossFor(sn,i);
+  S.openKey=sn.id+'|'+i;S.pinnedTurn=S.idx;
+  const seq=++S.reqSeq;
+  renderPane();
+  scheduleAdvance();
+
+  // After E unlock (or D bundle), glosses are already here
+  const cached=(isE()&&S.unlock==='ready')||(S.gloss[sn.id]===true&&S.net!=='fail');
+  const land=()=>{
+    if(seq!==S.reqSeq)return;
+    if(S.net==='fail'){openSheet(errorHTML(sn.id,i));return;}
+    if(S.dmode==='warm')S.gloss[sn.id]=true;
+    const fresh=commitSave(sn,i,w,g);
+    openSheet(defHTML(sn,i,w,g,fresh));
+    if(fresh)fireSaveCue(g.r||w.t);
+  };
+  if(cached||isE()){land();return;}
+  openSheet(loadingHTML(w.t));
+  setTimeout(land,S.net==='slow'?3100:750);
+}
+function lightEnglish(sn,i){
+  // Only legacy D keeps inline EN highlighting
+  if(isE())return;
+  if(S.tr[sn.id]!=='done')return;
+  const al=sn.al[i]||[];
+  const box=$('en-'+sn.id);if(!box)return;
+  box.querySelectorAll('.entok').forEach(e=>e.classList.toggle('lit',al.includes(+e.dataset.e)));
+}
+function clearEnglishLight(){document.querySelectorAll('.entok').forEach(e=>e.classList.remove('lit'));}
+
+const loadingHTML=t=>'<div class="sh-term">'+t+'</div><div class="sh-load"><div class="lbl">Looking it up…</div><div class="b"></div><div class="b s2"></div></div>';
+const errorHTML=(sid,i)=>'<div class="sh-err"><h4>Couldn’t look that up</h4><p>Maya is still going — nothing was added to your notebook.</p>'
+  +'<div class="acts"><button onclick="closeSheet()">Dismiss</button><button class="pri" onclick="retryTap(\''+sid+'\','+i+')">Try again</button></div></div>';
+function retryTap(sid,i){
+  for(const t of TURNS)for(const sn of t.sents)if(sn.id===sid)return tapWord(sn,i);
+}
+function phraseIdx(sn,i,d){
+  if(!d.r)return [i];
+  const parts=d.r.split(' ');
+  const out=[];
+  sn.he.forEach((x,j)=>{if(parts.includes(x.t)&&Math.abs(j-i)<=parts.length)out.push(j);});
+  return out.length?out:[i];
+}
+function defHTML(sn,i,w,d,fresh){
+  // Term + gloss (+ phrase note when the tap resolved to a multi-word chunk)
+  const term=escapeHtml(d.r||w.t);
+  const gloss=escapeHtml(d.s||'');
+  let h='<div class="sh-body">';
+  h+='<div class="sh-term">'+term+'</div>';
+  if(d.r)h+='<div class="sh-phrase">you tapped '+escapeHtml(w.t)+' — it belongs to this phrase</div>';
+  h+='<div class="sh-short">'+gloss+'</div>';
+  if(fresh)h+='<div class="sh-kept"><span class="ico">✓</span>Added to notebook</div>';
+  h+='</div>';
+  return h;
+}
+function escapeHtml(s){
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function openEnCard(sid){
+  let sn=null;
+  for(const t of TURNS)for(const s of t.sents)if(s.id===sid){sn=s;break;}
+  if(!sn)return;
+  S.openKey=null;
+  const text=escapeHtml(sn.en.join(' '));
+  openSheet('<div class="sh-body"><div class="sh-ctxlb">English</div><div class="sh-ensent">'+text+'</div></div>');
+}
+
+/* ---------- save ---------- */
+function commitSave(sn,i,w,d){
+  const key=sn.id+'|'+i;
+  phraseIdx(sn,i,d).forEach(j=>{S.seen[sn.id+'|'+j]=true;});
+  if(S.saved.some(x=>x.key===key)||S.removed.some(x=>x.key===key)){S.lastSaved=key;renderPane();return false;}
+  const rich=defFor(sn.id,i,w.t);
+  S.saved.push({key,term:d.r||w.t,tapped:w.t,en:d.s,ctx:rich.c,
+    quote:sn.he.map(x=>x.t+(x.p||'')).join(' '),
+    hi:(d.r||w.t).split(' '),
+    isPhrase:!!d.r});
+  S.lastSaved=key;updateCount();renderPane();
+  return true;
+}
+function updateCount(){$('nbCount').textContent=S.saved.length;$('nbPill').classList.toggle('show',S.saved.length>0);}
+function bumpPill(){$('nbPill').classList.add('bump');setTimeout(()=>$('nbPill').classList.remove('bump'),520);}
+function fireSaveCue(term){
+  if(S.fx==='none')return;
+  if(S.fx==='toast'){
+    $('toastMsg').textContent='“'+term+'” added to your notebook';
+    $('toast').classList.add('show');
+    clearTimeout(window._tt);window._tt=setTimeout(hideToast,2600);
+  }else{
+    // counter (default): show + bump the notebook pill
+    $('nbPill').classList.add('show');
+    bumpPill();
+  }
+}
+const hideToast=()=>$('toast').classList.remove('show');
+function undoLast(){
+  const i=S.saved.findIndex(x=>x.key===S.lastSaved);
+  if(i>=0){S.removed.push(S.saved[i]);S.saved.splice(i,1);updateCount();}
+  hideToast();renderPane();
+}
+
+/* ---------- sheet ---------- */
+function openSheet(html){
+  $('sheetBody').innerHTML=html;
+  const compact=html.indexOf('sh-err')<0&&html.indexOf('sh-load')<0;
+  $('sheet').classList.toggle('compact',compact);
+  $('sheet').classList.add('show');$('scrim').classList.add('show');
+}
+function closeSheet(silent){
+  $('sheet').classList.remove('show');$('scrim').classList.remove('show');
+  S.openKey=null;clearEnglishLight();
+  if(!silent){
+    if(S.audio!=='talk')setPhase('speaking');
+    if(!S.moved)S.pinnedTurn=null;
+    renderPane();
+  }
+}
+
+/* ============================================================
+   RECAP
+   ============================================================ */
+function endSession(){
+  clearInterval(S.timer);clearTimeout(S.holdTimer);
+  renderRecap();go('recap');
+  $('caption').innerHTML='<b>Recap — local only.</b> Same compact cards as the notebook: Hebrew + English up front, show more for sentence context.';
+}
+function renderRecap(){
+  $('mWords').textContent=S.saved.length;
+  $('mTime').textContent=Math.max(1,Math.round(S.elapsed/60))+'m';
+  const b=$('recapBody');
+  if(!S.saved.length){
+    b.innerHTML='<div class="sect"><div class="st">Words</div><div class="empty"><div class="e1">You didn’t pull any words out of this one.</div><div class="e2">Tap a word next time and it lands here.</div></div></div>';
+    $('recapSub').textContent=S.variant==='A'
+      ?'Translation helped you follow along, but nothing was captured — variant A has no path into the notebook.'
+      :'Here’s what you pulled out of this one.';
+  }else{
+    b.innerHTML='<div class="sect"><div class="st">Words you looked up</div><div class="ss">Hebrew and English together. Open a card for the sentence it came from.</div>'
+      +S.saved.map(w=>nbCard(w,true)).join('')+removedStrip()+'</div>';
+    $('recapSub').textContent='Here’s what you pulled out of this one.';
+  }
+  if(S.prep)b.innerHTML+='<div class="sect"><div class="st">Conversation summary</div><div class="sumcard prep"><div class="b"></div><div class="b"></div><div class="b"></div><div class="lbl">Preparing your summary…</div></div></div>';
+  $('recapFoot').textContent=S.saved.length?'Kept words help Maya plan future conversations. She won’t force them all into the next one.':'';
+}
+
+/* ============================================================
+   NOTEBOOK
+   ============================================================ */
+function openNotebook(from){
+  $('nbBack').onclick=()=>go(from==='history'?'history':'recap');
+  renderNotebook();go('notebook');
+  $('caption').innerHTML='<b>Notebook.</b> Compact cards show the pair you captured. Show more opens sentence context'
+    +( ' and a short note — the durable layer the live card deliberately skipped.');
+}
+function renderNotebook(){
+  let h='<div class="sect" style="margin-top:6px;"><div class="st">Summary</div>';
+  h+=S.prep?'<div class="sumcard prep"><div class="b"></div><div class="b"></div><div class="b"></div><div class="lbl">Still preparing — your words below are already saved.</div></div>'
+          :'<div class="sumcard"><p>'+SUMMARY+'</p><div class="prov">Written from the recording of this conversation.</div></div>';
+  h+='</div><div class="sect"><div class="st">Words from this conversation</div>';
+  if(!S.saved.length&&!S.removed.length){
+    h+='<div class="empty"><div class="e1">No words from this one.</div><div class="e2">Tap a word while Maya is talking and it shows up here.</div></div>';
+  }else{
+    h+='<div class="ss">'+(S.removeUI==='x'?'Kept by default. Remove anything you didn’t mean to tap.':'Uncheck anything you don’t want Maya to bring back.')+'</div>';
+    h+=S.saved.map(w=>nbCard(w,true)).join('');
+    h+=S.removeUI==='check'?S.removed.map(w=>nbCard(w,false)).join(''):removedStrip();
+  }
+  h+='</div><div class="footnote">Kept words help Maya plan future conversations. She picks a couple that fit naturally — this isn’t a checklist she has to get through.</div>';
+  $('nbBody').innerHTML=h;
+  $('hTag').textContent=S.saved.length+' word'+(S.saved.length===1?'':'s');
+  $('hReady').textContent=S.prep?'preparing…':'ready';
+}
+function nbCard(w,kept){
+  const open=!!S.expanded[w.key];
+  const hi=w.quote.split(' ').map(t=>w.hi.some(x=>t.startsWith(x))?'<em>'+t+'</em>':t).join(' ');
+  const ctrl=S.removeUI==='check'
+    ? '<span class="cbox'+(kept?' on':'')+'" onclick="event.stopPropagation();'+(kept?'removeWord':'restoreWord')+'(\''+w.key+'\')">'+(kept?'✓':'')+'</span>'
+    : '<span class="wx" onclick="event.stopPropagation();removeWord(\''+w.key+'\')">✕</span>';
+  let extra='<div class="wextra">';
+  if(w.isPhrase)extra+='<div class="wphrase">you tapped '+escapeHtml(w.tapped)+' — it belongs to this phrase</div>';
+  extra+='<div class="wctx">'+hi+'</div>';
+  if(w.ctx)extra+='<div class="wnotelb">In this conversation</div><div class="wnote">'+escapeHtml(w.ctx)+'</div>';
+  extra+='</div>';
+  return '<div class="wcard'+(kept?'':' out')+(open?' open':'')+'">'
+    +'<div class="wtop">'+(S.removeUI==='check'?ctrl:'')
+    +'<span class="whe">'+escapeHtml(w.term)+'</span>'+(S.removeUI==='check'?'':ctrl)+'</div>'
+    +'<div class="wen">'+escapeHtml(w.en)+'</div>'
+    +'<button type="button" class="wmore" onclick="toggleExpand(\''+w.key+'\')">'
+    +(open?'Show less':'Show more')+' <span class="chev">▾</span></button>'
+    +extra+'</div>';
+}
+function toggleExpand(k){
+  S.expanded[k]=!S.expanded[k];
+  rerender();
+}
+const removedStrip=()=>S.removed.length?'<div class="undostrip show">'+S.removed.length+' removed<span class="a" onclick="restoreAll()">Undo</span></div>':'';
+function removeWord(k){
+  const i=S.saved.findIndex(x=>x.key===k);
+  if(i>=0){S.removed.push(S.saved[i]);S.saved.splice(i,1);}
+  updateCount();rerender();
+}
+function restoreWord(k){
+  const i=S.removed.findIndex(x=>x.key===k);
+  if(i>=0){S.saved.push(S.removed[i]);S.removed.splice(i,1);}
+  updateCount();rerender();
+}
+function restoreAll(){S.saved=S.saved.concat(S.removed);S.removed=[];updateCount();rerender();}
+
+reset();
+</script>
+</body>
+</html>
