@@ -216,7 +216,7 @@
   .toast .u{margin-left:auto;color:var(--amber);font-weight:600;cursor:pointer;}
   .flier{position:absolute;z-index:130;direction:rtl;font-size:18px;font-weight:600;color:var(--green-ink);background:var(--green-tint);border:1px solid var(--green);border-radius:10px;padding:4px 9px;pointer-events:none;transition:all .62s cubic-bezier(.5,-0.2,.3,1);}
 
-  /* ---------- recap / notebook ---------- */
+  /* ---------- session notebook ---------- */
   .body{flex:1;overflow-y:auto;padding:0 22px;}
   .body::-webkit-scrollbar{width:0;}
   .rhead{padding:24px 0 4px;text-align:center;}
@@ -300,11 +300,11 @@
 <aside class="lab" id="lab" aria-hidden="true">
   <div class="labhead">
     <span class="brand">Safa · lab</span>
-    <span class="note">v20</span>
+    <span class="note">v21</span>
     <button type="button" class="x" onclick="toggleLab()" aria-label="Close">✕</button>
   </div>
   <div class="labbody">
-    <div class="labtip">Show text auto-fetches meanings. If text stays open across turns, Help me is required again so we don’t translate every reply.</div>
+    <div class="labtip">One Session Notebook everywhere: ✦ mid-call, End, and history. Lookups persist on capture. Conversation summary is history-only — never a second “recap” screen.</div>
     <div class="row">
       <button id="vE" class="on" onclick="setVariant('E')">E · Unlock then tap ★</button>
       <button id="vD" onclick="setVariant('D')">D · EN first</button>
@@ -352,7 +352,6 @@
       <span class="lb in">Review</span>
       <button id="rX" class="on" onclick="setRemove('x')">Card × + undo ★</button>
       <button id="rCk" onclick="setRemove('check')">Checkboxes</button>
-      <button id="rPrep" onclick="togglePrep()">“Preparing” state</button>
       <button id="oRaw" onclick="toggleRaw()">Raw [tags]</button>
       <button style="margin-left:auto;" onclick="reset();toggleLab()">↻ Restart</button>
     </div>
@@ -370,7 +369,7 @@
       <span class="back" onclick="reset()">‹</span>
       <div class="avatar">מ</div>
       <div><div class="nm">Maya</div><div class="stt" id="timer">0:00</div></div>
-      <div class="right"><div class="nbpill" id="nbPill" onclick="endSession()"><span>✦</span><span id="nbCount">0</span></div></div>
+      <div class="right"><div class="nbpill" id="nbPill" onclick="openNotebook('session')"><span>✦</span><span id="nbCount">0</span></div></div>
     </div>
 
     <div class="sess centered" id="sess">
@@ -397,45 +396,25 @@
     <div class="toast" id="toast"><span id="toastMsg">Added</span><span class="u" onclick="undoLast()">Undo</span></div>
   </div>
 
-  <!-- ============ RECAP ============ -->
-  <div class="screen" data-s="recap">
-    <div class="statusbar"></div>
-    <div class="body">
-      <div class="rhead">
-        <div class="rkick">Session complete</div>
-        <h1>Nice work</h1>
-        <p id="recapSub">Here’s what you pulled out of this one.</p>
-      </div>
-      <div class="metrics">
-        <div class="metric"><div class="n" id="mTime">8m</div><div class="l">talking</div></div>
-        <div class="metric"><div class="n" id="mTurns">11</div><div class="l">your turns</div></div>
-        <div class="metric"><div class="n" id="mWords">0</div><div class="l">words kept</div></div>
-      </div>
-      <div id="recapBody"></div>
-      <div class="footnote" id="recapFoot"></div>
-    </div>
-    <div class="foot">
-      <button class="btn" onclick="openNotebook('recap')">Open notebook</button>
-      <button class="btn ghost" onclick="reset()">Done</button>
-    </div>
-  </div>
-
-  <!-- ============ NOTEBOOK ============ -->
+  <!-- ============ NOTEBOOK (one screen: live peek, end-of-session, or history) ============ -->
   <div class="screen" data-s="notebook">
     <div class="statusbar"></div>
     <div class="nbhead">
       <span class="back" id="nbBack">‹</span>
-      <div><h2>Family traditions</h2><div class="sub">Today, 6:42 pm · 8m 12s</div></div>
+      <div>
+        <h2 id="nbTitle">Family traditions</h2>
+        <div class="sub" id="nbSub">Today, 6:42 pm · 8m 12s</div>
+      </div>
     </div>
     <div class="body" id="nbBody"></div>
-    <div class="foot"><button class="btn ghost" onclick="go('history')">All sessions</button></div>
+    <div class="foot" id="nbFoot"></div>
   </div>
 
   <!-- ============ HISTORY ============ -->
   <div class="screen" data-s="history">
     <div class="statusbar"></div>
     <div class="nbhead">
-      <span class="back" onclick="go('notebook')">‹</span>
+      <span class="back" onclick="openNotebook('end')">‹</span>
       <div><h2>Your notebooks</h2><div class="sub">One per conversation</div></div>
     </div>
     <div class="body">
@@ -443,17 +422,17 @@
       <div class="hrow" onclick="openNotebook('history')">
         <div class="h1">Family traditions</div>
         <div class="h2">Today, 6:42 pm · 8m 12s</div>
-        <div class="h3"><span class="tag" id="hTag">0 words</span><span class="tag grey" id="hReady">ready</span></div>
+        <div class="h3"><span class="tag" id="hTag">0 words</span><span class="tag grey">saved</span></div>
       </div>
       <div class="hrow">
         <div class="h1">Job interview follow-up</div>
         <div class="h2">Sunday, 9:10 am · 6m 40s</div>
-        <div class="h3"><span class="tag">3 words</span><span class="tag grey">ready</span></div>
+        <div class="h3"><span class="tag">3 words</span><span class="tag grey">saved</span></div>
       </div>
       <div class="hrow">
         <div class="h1">Ordering at a café</div>
         <div class="h2">Friday, 8:02 am · 4m 05s</div>
-        <div class="h3"><span class="tag grey">no words</span><span class="tag grey">ready</span></div>
+        <div class="h3"><span class="tag grey">no words</span><span class="tag grey">saved</span></div>
       </div>
       <div class="footnote">Notebooks sit under the conversation that made them, so a word never loses the moment it came from.</div>
     </div>
@@ -691,7 +670,7 @@ const S={
   variant:'E', gate:'button', revealMode:'none', persist:'keep',
   gran:'sent', dmode:'bundle', depth:'short', audio:'hold', fx:'counter', net:'ok',
   removeUI:'x', prep:false, raw:false,
-  screen:'session', idx:0, showText:false,
+  screen:'session', idx:0, showText:false, nbFrom:'session',
   unlock:'idle',          // idle | loading | ready | fail  (Variant E turn-level)
   readyFlash:false,       // brief success celebration when unlock lands
   tr:{},                  // sentenceId -> loading|done|fail  (Variant D legacy)
@@ -760,8 +739,7 @@ function setAudio(a){S.audio=a;$('aTalk').classList.toggle('on',a==='talk');$('a
 function setFx(f){S.fx=f;$('sCnt').classList.toggle('on',f==='counter');$('sToa').classList.toggle('on',f==='toast');$('sNone').classList.toggle('on',f==='none');reset();}
 function setNet(n){S.net=n;$('nOk').classList.toggle('on',n==='ok');$('nSlow').classList.toggle('on',n==='slow');$('nFail').classList.toggle('on',n==='fail');caption();}
 function setRemove(r){S.removeUI=r;$('rX').classList.toggle('on',r==='x');$('rCk').classList.toggle('on',r==='check');rerender();caption();}
-function togglePrep(){S.prep=!S.prep;$('rPrep').classList.toggle('on',S.prep);rerender();caption();}
-function rerender(){if(S.screen==='notebook')renderNotebook();if(S.screen==='recap')renderRecap();}
+function rerender(){if(S.screen==='notebook')renderNotebook();}
 function applyOrb(){$('sess').classList.toggle('shrinkOrb',S.showText);}
 
 const VCAP={
@@ -1193,56 +1171,78 @@ function closeSheet(silent){
 }
 
 /* ============================================================
-   RECAP
+   NOTEBOOK — one surface for live peek, end-of-session, and history
    ============================================================ */
 function endSession(){
   clearInterval(S.timer);clearTimeout(S.holdTimer);
-  renderRecap();go('recap');
-  $('caption').innerHTML='<b>Recap — local only.</b> Same compact cards as the notebook: Hebrew + English up front, show more for sentence context.';
+  openNotebook('end');
 }
-function renderRecap(){
-  $('mWords').textContent=S.saved.length;
-  $('mTime').textContent=Math.max(1,Math.round(S.elapsed/60))+'m';
-  const b=$('recapBody');
-  if(!S.saved.length){
-    b.innerHTML='<div class="sect"><div class="st">Words</div><div class="empty"><div class="e1">You didn’t pull any words out of this one.</div><div class="e2">Tap a word next time and it lands here.</div></div></div>';
-    $('recapSub').textContent=S.variant==='A'
-      ?'Translation helped you follow along, but nothing was captured — variant A has no path into the notebook.'
-      :'Here’s what you pulled out of this one.';
-  }else{
-    b.innerHTML='<div class="sect"><div class="st">Words you looked up</div><div class="ss">Hebrew and English together. Open a card for the sentence it came from.</div>'
-      +S.saved.map(w=>nbCard(w,true)).join('')+removedStrip()+'</div>';
-    $('recapSub').textContent='Here’s what you pulled out of this one.';
-  }
-  if(S.prep)b.innerHTML+='<div class="sect"><div class="st">Conversation summary</div><div class="sumcard prep"><div class="b"></div><div class="b"></div><div class="b"></div><div class="lbl">Preparing your summary…</div></div></div>';
-  $('recapFoot').textContent=S.saved.length?'Kept words help Maya plan future conversations. She won’t force them all into the next one.':'';
-}
-
-/* ============================================================
-   NOTEBOOK
-   ============================================================ */
 function openNotebook(from){
-  $('nbBack').onclick=()=>go(from==='history'?'history':'recap');
+  S.nbFrom=from;
+  if(from==='session')$('nbBack').onclick=()=>go('session');
+  else if(from==='history')$('nbBack').onclick=()=>go('history');
+  else $('nbBack').onclick=()=>reset(); // end: back/done leaves the session
   renderNotebook();go('notebook');
-  $('caption').innerHTML='<b>Notebook.</b> Compact cards show the pair you captured. Show more opens sentence context'
-    +( ' and a short note — the durable layer the live card deliberately skipped.');
+  const cap={
+    session:'<b>Session notebook.</b> Same artifact you’ll see at End and in history. Opening it mid-call does not end the conversation. Words are already durable on lookup.',
+    end:'<b>End = notebook.</b> No separate recap. Metrics + words for this session. Conversation summary is out of scope here — it can attach later in history.',
+    history:'<b>History.</b> Opens the same session notebook. Optional summary can appear here when available — never as a blocker on End.'
+  };
+  $('caption').innerHTML=cap[from]||cap.end;
 }
 function renderNotebook(){
-  let h='<div class="sect" style="margin-top:6px;"><div class="st">Summary</div>';
-  h+=S.prep?'<div class="sumcard prep"><div class="b"></div><div class="b"></div><div class="b"></div><div class="lbl">Still preparing — your words below are already saved.</div></div>'
-          :'<div class="sumcard"><p>'+SUMMARY+'</p><div class="prov">Written from the recording of this conversation.</div></div>';
-  h+='</div><div class="sect"><div class="st">Words from this conversation</div>';
+  const from=S.nbFrom;
+  const mins=Math.max(1,Math.round(S.elapsed/60));
+  if(from==='session'){
+    $('nbTitle').textContent='This conversation';
+    $('nbSub').textContent='Still going · '+S.saved.length+' word'+(S.saved.length===1?'':'s');
+  }else if(from==='end'){
+    $('nbTitle').textContent='Nice work';
+    $('nbSub').textContent=mins+'m talking · '+S.saved.length+' word'+(S.saved.length===1?'':'s')+' kept';
+  }else{
+    $('nbTitle').textContent='Family traditions';
+    $('nbSub').textContent='Today, 6:42 pm · '+mins+'m';
+  }
+
+  let h='';
+  if(from==='end'){
+    h+='<div class="metrics" style="margin-top:8px;">'
+      +'<div class="metric"><div class="n">'+mins+'m</div><div class="l">talking</div></div>'
+      +'<div class="metric"><div class="n">11</div><div class="l">your turns</div></div>'
+      +'<div class="metric"><div class="n">'+S.saved.length+'</div><div class="l">words kept</div></div>'
+      +'</div>';
+  }
+
+  h+='<div class="sect" style="margin-top:'+(from==='end'?'8':'6')+'px;"><div class="st">Words from this conversation</div>';
   if(!S.saved.length&&!S.removed.length){
-    h+='<div class="empty"><div class="e1">No words from this one.</div><div class="e2">Tap a word while Maya is talking and it shows up here.</div></div>';
+    h+='<div class="empty"><div class="e1">'+(from==='session'
+      ?'Nothing here yet — tap a word while Maya is talking.'
+      :'You didn’t pull any words out of this one.')+'</div>'
+      +'<div class="e2">Lookups are saved as you go, even if you leave before End.</div></div>';
   }else{
     h+='<div class="ss">'+(S.removeUI==='x'?'Kept by default. Remove anything you didn’t mean to tap.':'Uncheck anything you don’t want Maya to bring back.')+'</div>';
     h+=S.saved.map(w=>nbCard(w,true)).join('');
     h+=S.removeUI==='check'?S.removed.map(w=>nbCard(w,false)).join(''):removedStrip();
   }
-  h+='</div><div class="footnote">Kept words help Maya plan future conversations. She picks a couple that fit naturally — this isn’t a checklist she has to get through.</div>';
+  h+='</div>';
+
+  // Summary only when revisiting from history (not on End, not mid-call)
+  if(from==='history'){
+    h+='<div class="sect"><div class="st">Conversation summary</div>'
+      +'<div class="sumcard"><p>'+SUMMARY+'</p><div class="prov">Added later from the session recording — not required to use your words.</div></div></div>';
+  }
+
+  h+='<div class="footnote">Kept words help Maya plan future conversations. She picks a couple that fit naturally — this isn’t a checklist she has to get through.</div>';
   $('nbBody').innerHTML=h;
   $('hTag').textContent=S.saved.length+' word'+(S.saved.length===1?'':'s');
-  $('hReady').textContent=S.prep?'preparing…':'ready';
+
+  if(from==='session'){
+    $('nbFoot').innerHTML='<button class="btn ghost" onclick="go(\'session\')">Back to Maya</button>';
+  }else if(from==='end'){
+    $('nbFoot').innerHTML='<button class="btn" onclick="go(\'history\')">All sessions</button><button class="btn ghost" onclick="reset()">Done</button>';
+  }else{
+    $('nbFoot').innerHTML='<button class="btn ghost" onclick="go(\'history\')">All sessions</button>';
+  }
 }
 function nbCard(w,kept){
   const open=!!S.expanded[w.key];
