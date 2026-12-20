@@ -615,6 +615,7 @@ section { padding: 90px 0; }
   margin-top: 28px;
 }
 .beta-platform {
+  scroll-margin-top: 88px;
   padding: clamp(20px, 4vw, 30px);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
