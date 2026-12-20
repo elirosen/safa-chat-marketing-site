@@ -598,3 +598,54 @@ section { padding: 90px 0; }
   outline-offset: 3px;
   border-radius: 6px;
 }
+
+/* ----- beta enrollment ----- */
+.beta-page {
+  max-width: 920px;
+  padding-top: clamp(40px, 8vw, 80px);
+  padding-bottom: clamp(48px, 8vw, 88px);
+}
+.beta-page > .lead { margin-top: 12px; }
+
+.beta-platforms {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  align-items: start;
+  margin-top: 28px;
+}
+.beta-platform {
+  scroll-margin-top: 88px;
+  padding: clamp(20px, 4vw, 30px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+.beta-platform h2 {
+  margin-bottom: 10px;
+  font-size: 30px;
+}
+.beta-platform p,
+.beta-platform li { color: var(--ink-soft); }
+.beta-platform ol { padding-left: 1.5em; }
+.beta-platform li { margin-top: 14px; }
+.beta-platform .btn {
+  min-height: 44px;
+  max-width: 100%;
+  padding: 11px 16px;
+  text-align: center;
+  white-space: normal;
+}
+.beta-platform > .btn,
+.beta-platform li .btn { margin-top: 8px; }
+.beta-platform li .btn { display: flex; width: fit-content; }
+.beta-platform .beta-countries {
+  margin-top: 20px;
+  font-size: 14px;
+}
+.beta-help { margin-top: 24px; }
+.beta-help a { text-decoration: underline; }
+
+@media (max-width: 640px) {
+  .beta-platforms { grid-template-columns: 1fr; }
+}

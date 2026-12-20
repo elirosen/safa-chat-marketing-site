@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Join the Safa beta</title>
+  <meta name="description" content="Join the Safa Hebrew conversation beta on iPhone or Android.">
+  <link rel="canonical" href="https://safa.chat/beta/">
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600;700&family=Frank+Ruhl+Libre:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/styles.css">
+</head>
+<body>
+<header class="site-header" id="siteHeader">
+  <div class="inner">
+    <a href="/" class="brand" aria-label="Safa home">
+      <span class="mark" aria-hidden="true">ש</span>
+      <span>Safa</span>
+    </a>
+    <nav class="nav" aria-label="Primary">
+      <a href="/#how">How it works</a>
+      <a href="/#flywheel">Why it's different</a>
+      <a class="btn btn-primary btn-sm" href="/beta/" aria-current="page">Join the beta</a>
+    </nav>
+  </div>
+</header>
+
+<main class="beta-page container">
+  <h1>Join the Safa beta</h1>
+  <p class="lead">Choose your phone to start practicing Hebrew with Maya.</p>
+
+  <div class="beta-platforms">
+    <section class="beta-platform" aria-labelledby="iphone-heading">
+      <h2 id="iphone-heading">iPhone</h2>
+      <p>Open the invite on your iPhone and follow the TestFlight prompts to install Safa.</p>
+      <a class="btn btn-primary" href="https://testflight.apple.com/join/Hyen1THb">Join with TestFlight</a>
+    </section>
+
+    <section class="beta-platform" id="android" aria-labelledby="android-heading">
+      <h2 id="android-heading">Android</h2>
+      <p>Use the same Google account for both steps and in the Play Store.</p>
+      <ol>
+        <li>
+          <strong>Join the Safa group.</strong> On Google Groups, tap <strong>Join group</strong>. If Google says you don’t have permission to view the content, look for the <strong>Join group</strong> button on that page.
+          <a class="btn btn-primary" href="https://groups.google.com/g/safa-android-beta">Open Google Groups</a>
+        </li>
+        <li>
+          <strong>Install Safa.</strong> Once you’ve joined the group, come back here, open Google Play, and choose <strong>Become a tester</strong>.
+          <a class="btn btn-outline" href="https://play.google.com/apps/testing/chat.safa.app">Open Google Play beta</a>
+        </li>
+      </ol>
+      <p class="beta-countries">Available if your Google Play country is Canada, Israel, or the United States.</p>
+    </section>
+  </div>
+
+  <p class="beta-help">Need help joining? <a href="mailto:hello@safa.chat">Email us</a>.</p>
+</main>
+
+<footer class="site-footer">
+  <div class="container inner">
+    <div>© <span id="year">2026</span> Safa · <span class="rtl" style="font-family: var(--hebrew);">שׂפה</span></div>
+    <nav aria-label="Footer">
+      <a href="/privacy.html">Privacy</a>
+      <a href="mailto:hello@safa.chat">Contact</a>
+    </nav>
+  </div>
+</footer>
+
+<script>
+  document.getElementById('year').textContent = new Date().getFullYear();
+  const header = document.getElementById('siteHeader');
+  const onScroll = () => header.classList.toggle('is-scrolled', window.scrollY > 8);
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+</script>
+</body>
+</html>
